@@ -43,6 +43,10 @@ public interface SchRepository extends JpaRepository<SchEntity,Integer>{
             """, nativeQuery = true)
     String findLatestPhotoByPetId(@Param("petId") Long petId);
 
+    /** 여러 반려동물의 예약을 최신순으로 한 번에: (petId, schDate, groomingStyle, photoUrl) */
+    @Query("SELECT s.petId, s.schDate, s.groomingStyle, s.photoUrl FROM SchEntity s WHERE s.petId IN :ids ORDER BY s.schDate DESC, s.schId DESC")
+    List<Object[]> findGroomingSummaryByPetIds(@Param("ids") java.util.Collection<Long> ids);
+
     @Query("SELECT s FROM SchEntity s WHERE s.petId = :petId ORDER BY s.schDate DESC")
     List<SchEntity> findLastGroomingByPetId(@Param("petId") Long petId);
 
