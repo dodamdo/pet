@@ -1,119 +1,50 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{common/layout :: head('신규 등록')}"></head>
+<body th:data-toast="${toast}" th:data-toast-type="${toastType}">
+<header th:replace="~{common/layout :: nav('petadd')}"></header>
 
-    <link rel="stylesheet" th:href="@{/css/style.css}" />
-    <title>반려동물 추가하기</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            margin: 0;
-            background-color: #FAE7ED;
-        }
+<main class="container narrow">
+    <div class="page-header">
+        <div>
+            <h1>신규 등록</h1>
+            <div class="sub">새로 온 아이의 정보를 입력하세요. 이름만 필수입니다.</div>
+        </div>
+    </div>
 
-        .main {
-            background-color: #fff;
-            padding: 20px;
-            border-radius: 5px;
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-            max-width: 600px;
-            margin: 20px auto;
-        }
+    <section class="card">
+        <div class="card-body">
+            <form th:action="@{/pets/petadd}" method="post">
+                <div th:replace="~{pets/form :: fields(${pet})}"></div>
+                <div class="form-actions">
+                    <a th:href="@{/pets/petList}" class="btn btn-ghost">취소</a>
+                    <button type="submit" class="btn btn-primary btn-lg">등록하기</button>
+                </div>
+            </form>
+        </div>
+    </section>
+</main>
 
-        h1 {
-            color: #333;
-            margin-bottom: 20px;
-        }
-
-        label {
-            font-weight: bold;
-            margin-top: 10px;
-            display: inline-block
-        }
-
-        input[type="text"],
-        input[type="number"] {
-            padding: 10px;
-            border: 1px solid #ccc;
-            border-radius: 4px;
-            width: calc(100% - 22px);
-            margin-bottom: 15px;
-        }
-
-        input[type="submit"] {
-            padding: 10px 15px;
-            border: none;
-            border-radius: 4px;
-            background-color: #F2C6D2;
-            color: black;
-            cursor: pointer;
-            font-size: 16px;
-            transition: background-color 0.3s;
-        }
-
-        input[type="submit"]:hover {
-            background-color: #FAE7ED  ;
-        }
-    </style>
-</head>
-<body>
-
-<div th:replace="common/header :: header"></div>
-
-<div class="main">
-    <h1>반려동물 추가하기</h1>
-    <form th:action="@{/pets/petadd}" method="post" th:object="${pet}">
-        <label for="petName">이름:</label>
-        <input type="text" id="petName" name="petName" th:field="*{petName}" required>
-
-        <label for="ownerId">연락처 :</label>
-        <input type="number" id="ownerId" name="ownerId" th:field="*{ownerId}">
-
-        <label for="petBreed">품종:</label>
-        <input type="text" id="petBreed" name="petBreed" th:field="*{petBreed}">
-
-        <label>성별:</label>
-        <label>
-            <input type="radio" name="petGender" value="암컷" required> 암컷
-        </label>
-        <label>
-            <input type="radio" name="petGender" value="수컷"> 수컷
-        </label>
-        <label>
-            <input type="radio" name="petGender" value="모름"> 모름
-        </label>
-        <br>
-
-
-        <label for="petAge">나이:</label>
-        <input type="text" id="petAge" name="petAge" th:field="*{petAge}">
-
-        <label for="petWeight">몸무게:</label>
-        <input type="text" id="petWeight" name="petWeight" th:field="*{petWeight}">
-
-        <label >중성화 여부:</label>
-        <label>
-            <input type="radio" id="alteredO" name="isAltered" value="O" required> O
-        </label>
-        <label>
-            <input type="radio" id="alteredX" name="isAltered" value="X"> X
-        </label>
-        <label>
-            <input type="radio" id="alteredUnknown" name="isAltered" value="모름"> 모름
-        </label>
-        <br>
-
-
-        <input type="hidden" id="shopId" name="shopId" value="1" th:field="*{shopId}">
-
-        <label for="petNotes">메모:</label>
-        <input type="text" id="petNotes" name="petNotes" th:field="*{petNotes}">
-
-        <input type="submit" value="추가하기">
-    </form>
-</div>
-
+<script th:inline="none">
+// 같은 번호로 이미 등록된 아이가 있으면 알려주기 (중복 등록 방지)
+(function () {
+    const input = document.getElementById('ownerId');
+    const hint = document.getElementById('dupHint');
+    let seq = 0;
+    input.addEventListener('blur', () => {
+        const d = App.normalizePhone(input.value);
+        hint.innerHTML = '';
+        if (d.length < 7) return;
+        const my = ++seq;
+        fetch('/pets/petinfo?search=' + d).then(r => r.json()).then(list => {
+            if (my !== seq) return;
+            const same = list.filter(p => App.normalizePhone(String(p.ownerId)) === d || String(p.ownerId) === d);
+            if (!same.length) return;
+            hint.innerHTML = '<span style="color:var(--warn);font-weight:600">이 번호로 등록된 아이가 있어요:</span> ' +
+                same.slice(0, 5).map(p => `<a href="/pets/petDetail?petId=${p.petId}" style="color:var(--primary);font-weight:600">${App.esc(p.petName)}</a>`).join(', ');
+        }).catch(() => {});
+    });
+})();
+</script>
 </body>
 </html>

@@ -1,24 +1,18 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
-<head>
-    <title>가격표</title>
-    <link rel="stylesheet" th:href="@{/css/style.css}" />
-    <div th:replace="common/header :: header"></div>
-    <style>
-
-        .image-container {
-            text-align: center;
-            margin-top: 20px;
-        }
-        .image-container img {
-            max-width: 100%;
-            height: auto;
-        }
-    </style>
-</head>
+<html xmlns:th="http://www.thymeleaf.org" lang="ko">
+<head th:replace="~{common/layout :: head('가격표')}"></head>
 <body>
-<div class="image-container">
-    <img th:src="@{/images/pricetable.jpg}" alt="가격표 이미지" />
-</div>
+<header th:replace="~{common/layout :: nav('price')}"></header>
+
+<main class="container" style="max-width:900px">
+    <div class="page-header">
+        <h1>가격표</h1>
+    </div>
+    <section class="card" style="overflow:hidden">
+        <a th:href="@{/images/pricetable.jpg}" target="_blank" title="크게 보기">
+            <img th:src="@{/images/pricetable.jpg}" alt="가격표" style="width:100%">
+        </a>
+    </section>
+</main>
 </body>
 </html>

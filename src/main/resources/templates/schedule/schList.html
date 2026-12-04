@@ -1,162 +1,85 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>예약</title>
-    <link rel="stylesheet" th:href="@{/css/style.css}" />
-    <div th:replace="common/header :: header"></div>
-    <style>
-        .container {
-            display: flex;
-        }
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{common/layout :: head('예약내역')}"></head>
+<body th:data-toast="${toast}" th:data-toast-type="${toastType}">
+<header th:replace="~{common/layout :: nav('schList')}"></header>
 
-        .sidebar {
-            width: 200px;
-            border: 1px solid #ccc;
-            padding: 10px; /* 패딩 */
-            box-sizing: border-box; /* 패딩을 포함한 너비 계산 */
-        }
-
-        .year {
-            cursor: pointer; /* 클릭 가능하게 보이도록 */
-            padding: 10px;
-            background-color: #FAE7ED;
-            border: 1px solid #ccc;
-            margin-bottom: 5px; /* 간격 */
-            transition: background-color 0.3s; /
-        }
-
-        .year:hover {
-            background-color: #e0e0e0;
-        }
-
-        .months {
-            display: none;
-            padding-left: 20px;
-            margin-bottom: 10px;
-            border-left: 2px solid #ccc;
-        }
-
-        .month {
-            padding: 5px; /* 월 항목 패딩 */
-            cursor: pointer; /* 클릭 가능하게 보이도록 */
-        }
-
-        .month:hover {
-            background-color: #f9f9f9; /* 호버 시 월 항목 배경색 변경 */
-        }
-
-        .main {
-            flex-grow: 1; /* 메인 영역이 가능한 공간을 차지하도록 설정 */
-
-        }
-
-        table {
-            width: 100%; /* 테이블 너비 */
-            border-collapse: collapse; /* 테두리 겹침 방지 */
-        }
-
-        th, td {
-            border: 1px solid #ccc; /* 테두리 */
-            padding: 8px; /* 패딩 */
-            text-align: left; /* 왼쪽 정렬 */
-        }
-
-        th {
-            background-color: #FAE7ED;
-        }
-
-        a {
-            text-decoration: none; /* 링크 밑줄 제거 */
-            color: #007bff; /* 링크 색상 */
-        }
-
-        a:hover {
-            text-decoration: underline;
-        }
-    </style>
-</head>
-<body>
-<div class="container">
-    <div class="sidebar">
-        <div class="year" onclick="toggleMonths('year2024')">2024년</div>
-        <div class="months" id="year2024">
-            <div><a th:href="@{schMonth(year=2024, month=1)}">1월</a></div>
-            <div><a th:href="@{schMonth(year=2024, month=2)}">2월</a></div>
-            <div><a th:href="@{schMonth(year=2024, month=3)}">3월</a></div>
-            <div><a th:href="@{schMonth(year=2024, month=4)}">4월</a></div>
-            <div><a th:href="@{schMonth(year=2024, month=5)}">5월</a></div>
-            <div><a th:href="@{schMonth(year=2024, month=6)}">6월</a></div>
-            <div><a th:href="@{schMonth(year=2024, month=7)}">7월</a></div>
-            <div><a th:href="@{schMonth(year=2024, month=8)}">8월</a></div>
-            <div><a th:href="@{schMonth(year=2024, month=9)}">9월</a></div>
-            <div><a th:href="@{schMonth(year=2024, month=10)}">10월</a></div>
-            <div><a th:href="@{schMonth(year=2024, month=11)}">11월</a></div>
-            <div><a th:href="@{schMonth(year=2024, month=12)}">12월</a></div>
+<main class="container">
+    <div class="page-header">
+        <div>
+            <h1>예약내역</h1>
+            <div class="sub">전체 <b th:text="${@fmt.num(schList.size())}">0</b>건 · 최신순</div>
         </div>
-
-        <div class="year" onclick="toggleMonths('year2025')">2025년</div>
-        <div class="months" id="year2025">
-            <div><a th:href="@{schMonth(year=2025, month=1)}">1월</a></div>
-            <div><a th:href="@{schMonth(year=2025, month=2)}">2월</a></div>
-            <div><a th:href="@{schMonth(year=2025, month=3)}">3월</a></div>
-            <div><a th:href="@{schMonth(year=2025, month=4)}">4월</a></div>
-            <div><a th:href="@{schMonth(year=2025, month=5)}">5월</a></div>
-            <div><a th:href="@{schMonth(year=2025, month=6)}">6월</a></div>
-            <div><a th:href="@{schMonth(year=2025, month=7)}">7월</a></div>
-            <div><a th:href="@{schMonth(year=2025, month=8)}">8월</a></div>
-            <div><a th:href="@{schMonth(year=2025, month=9)}">9월</a></div>
-            <div><a th:href="@{schMonth(year=2025, month=10)}">10월</a></div>
-            <div><a th:href="@{schMonth(year=2025, month=11)}">11월</a></div>
-            <div><a th:href="@{schMonth(year=2025, month=12)}">12월</a></div>
+        <div class="actions">
+            <div class="search">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                <input type="search" id="filter" class="input" placeholder="이름, 번호, 스타일, 날짜로 찾기">
+            </div>
+            <a th:href="@{/schedule/schAdd}" class="btn btn-primary">+ 예약</a>
         </div>
     </div>
 
-    <div class="main">
-        <h1>전체 예약</h1>
+    <div class="stack">
+        <div th:replace="~{common/layout :: monthPicker(${year}, null)}"></div>
 
-        <table>
-            <thead>
-            <tr>
-                <th>이름</th>
-                <th>연락처</th>
-                <th>예약일</th>
-                <th>시간</th>
-                <th>스타일</th>
-                <th>결제</th>
-                <th>가격</th>
-                <th>노쇼</th>
-                <th>메모</th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr th:each="sch : ${schList}" th:onclick="'location.href=\'/schedule/schUpdate?schId=' + ${sch.schId} + '\''" style="cursor: pointer;">
-                <td th:text="${sch.petName}"></td>
-                <td th:text="${sch.ownerId}"></td>
-                <td th:text="${sch.schDate}"></td>
-                <td th:text="${sch.schTime}"></td>
-                <td th:text="${sch.groomingStyle}"></td>
-                <td th:text="${sch.paymentMethod}"></td>
-                <td th:text="${sch.groomingPrice}"></td>
-                <td th:text="${sch.schState}"></td>
-                <td th:text="${sch.schNotes}"></td>
-            </tr>
-            </tbody>
-        </table>
+        <section class="card">
+            <div class="table-wrap">
+                <table class="table cards" id="schTable">
+                    <thead>
+                    <tr>
+                        <th>날짜</th>
+                        <th>시간</th>
+                        <th>이름</th>
+                        <th>연락처</th>
+                        <th>스타일</th>
+                        <th>결제</th>
+                        <th class="num">가격</th>
+                        <th>메모</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="sch : ${schList}" th:attr="data-href=@{/schedule/schUpdate(schId=${sch.schId})}">
+                        <td class="nowrap tnum" data-label="날짜" th:text="${@fmt.fullDay(sch.schDate)}"></td>
+                        <td class="nowrap tnum" data-label="시간" th:text="${sch.schTime}"></td>
+                        <td class="strong primary-cell" data-label="이름">
+                            <span th:text="${sch.petName}"></span>
+                            <span th:if="${@fmt.has(sch.schState)}" class="badge badge-warn" th:text="${sch.schState}"></span>
+                        </td>
+                        <td class="nowrap tnum hide-empty" data-label="연락처" th:text="${sch.ownerId}"></td>
+                        <td data-label="스타일" th:text="${sch.groomingStyle}"></td>
+                        <td data-label="결제"><span th:if="${@fmt.has(sch.paymentMethod)}" class="badge" th:classappend="'pay-' + ${sch.paymentMethod}" th:text="${sch.paymentMethod}"></span></td>
+                        <td class="num" data-label="가격" th:text="${@fmt.won(sch.groomingPrice)}"></td>
+                        <td class="clip muted hide-empty" data-label="메모" th:text="${@fmt.text(sch.schNotes)}"></td>
+                    </tr>
+                    </tbody>
+                </table>
+                <div class="empty hidden" id="noResult"><p>검색 결과가 없습니다.</p></div>
+                <div class="empty" th:if="${schList.isEmpty()}"><div class="icon">🗓️</div><p>예약이 없습니다.</p></div>
+            </div>
+        </section>
     </div>
-</div>
+</main>
 
-<script>
-    function toggleMonths(yearId) {
-        const monthsDiv = document.getElementById(yearId);
-        if (monthsDiv.style.display === "none" || monthsDiv.style.display === "") {
-            monthsDiv.style.display = "block";
-        } else {
-            monthsDiv.style.display = "none";
-        }
-    }
+<script th:inline="none">
+(function () {
+    const rows = Array.from(document.querySelectorAll('#schTable tbody tr'));
+    const texts = rows.map(r => r.textContent.replace(/\s+/g, ' ').toLowerCase() + ' ' + r.textContent.replace(/\D/g, ''));
+    let t;
+    document.getElementById('filter').addEventListener('input', function () {
+        clearTimeout(t);
+        const q = this.value.trim().toLowerCase();
+        t = setTimeout(() => {
+            let shown = 0;
+            const qd = q.replace(/-/g, '');
+            rows.forEach((r, i) => {
+                const ok = !q || texts[i].includes(q) || (qd && texts[i].includes(qd));
+                r.style.display = ok ? '' : 'none';
+                if (ok) shown++;
+            });
+            document.getElementById('noResult').classList.toggle('hidden', shown > 0 || !rows.length);
+        }, 120);
+    });
+})();
 </script>
-
 </body>
 </html>

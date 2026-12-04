@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- 반려동물 등록/수정 공통 입력 항목 -->
+<div th:fragment="fields(pet)" class="form-grid">
+    <input type="hidden" name="shopId" th:value="${pet.shopId != null ? pet.shopId : 1}">
+
+    <div class="field">
+        <label for="petName" class="req">이름</label>
+        <input type="text" id="petName" name="petName" class="input" th:value="${pet.petName}" required maxlength="100" autocomplete="off">
+    </div>
+    <div class="field">
+        <label for="ownerId">보호자 연락처</label>
+        <input type="text" id="ownerId" name="ownerId" class="input" th:value="${pet.ownerId}"
+               data-phone inputmode="tel" placeholder="010-1234-5678" autocomplete="off">
+        <div class="help" id="dupHint"></div>
+    </div>
+    <div class="field">
+        <label for="petBreed">품종</label>
+        <input type="text" id="petBreed" name="petBreed" class="input" th:value="${pet.petBreed}" placeholder="예: 말티즈" list="breedList">
+        <datalist id="breedList">
+            <option>말티즈</option><option>푸들</option><option>토이푸들</option><option>비숑</option><option>포메라니안</option>
+            <option>시츄</option><option>요크셔테리어</option><option>치와와</option><option>스피츠</option><option>말티푸</option>
+            <option>골든리트리버</option><option>웰시코기</option><option>닥스훈트</option><option>슈나우저</option><option>믹스</option>
+            <option>코리안숏헤어</option><option>페르시안</option><option>러시안블루</option><option>브리티시숏헤어</option><option>스코티시폴드</option>
+        </datalist>
+    </div>
+    <div class="field">
+        <label>성별</label>
+        <div class="chips">
+            <label class="chip"><input type="radio" name="petGender" value="암컷" th:checked="${pet.petGender == '암컷'}"><span>암컷</span></label>
+            <label class="chip"><input type="radio" name="petGender" value="수컷" th:checked="${pet.petGender == '수컷'}"><span>수컷</span></label>
+            <label class="chip"><input type="radio" name="petGender" value="모름" th:checked="${pet.petGender == '모름'}"><span>모름</span></label>
+        </div>
+    </div>
+    <div class="field">
+        <label for="petAge">나이</label>
+        <input type="text" id="petAge" name="petAge" class="input" th:value="${pet.petAge}" placeholder="예: 3살">
+    </div>
+    <div class="field">
+        <label for="petWeight">몸무게</label>
+        <input type="text" id="petWeight" name="petWeight" class="input" th:value="${pet.petWeight}" placeholder="예: 3.2kg">
+    </div>
+    <div class="field full">
+        <label>중성화</label>
+        <div class="chips">
+            <label class="chip"><input type="radio" name="isAltered" value="O" th:checked="${pet.isAltered == 'O'}"><span>했어요 (O)</span></label>
+            <label class="chip"><input type="radio" name="isAltered" value="X" th:checked="${pet.isAltered == 'X'}"><span>안 했어요 (X)</span></label>
+            <label class="chip"><input type="radio" name="isAltered" value="모름" th:checked="${pet.isAltered == '모름'}"><span>모름</span></label>
+        </div>
+    </div>
+    <div class="field full">
+        <label for="petNotes">메모</label>
+        <textarea id="petNotes" name="petNotes" class="textarea" maxlength="255"
+                  placeholder="성격, 피부 상태, 주의할 점 등" th:text="${@fmt.text(pet.petNotes)}"></textarea>
+    </div>
+</div>
+</body>
+</html>

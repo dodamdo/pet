@@ -1,293 +1,234 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>예약</title>
-    <link rel="stylesheet" th:href="@{/css/style.css}" />
-    <div th:replace="common/header :: header"></div>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background-color: #f8f9fa;
-            margin: 0;
-        }
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{common/layout :: head('예약하기')}"></head>
+<body th:data-toast="${toast}" th:data-toast-type="${toastType}">
+<header th:replace="~{common/layout :: nav('schAdd')}"></header>
 
-        .container {
-            display: flex;
-            flex-wrap: wrap; /* 여러 줄로 배치 */
-            justify-content: space-between; /* 좌우 배치 */
-            max-width: 1200px; /* 최대 너비 설정 */
-            margin: 0 auto;
-            background: white;
-            padding: 20px;
-            border-radius: 8px;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-        }
-
-        .form-section {
-            flex: 1 1 45%; /* 기본 너비 45% */
-            margin: 10px; /* 각 섹션 사이 여백 */
-            padding: 20px; /* 패딩 추가 */
-            background: #f9f9f9; /* 섹션 배경 색상 */
-            border-radius: 8px;
-            box-shadow: 0 1px 5px rgba(0, 0, 0, 0.1);
-        }
-
-        h1, h2 {
-            text-align: center;
-            color: #343a40;
-        }
-
-        label {
-            display: block;
-            margin-bottom: 5px;
-            color: #495057;
-        }
-
-        input[type="text"],
-        input[type="number"],
-        input[type="date"],
-        input[type="time"],
-        select,
-        textarea {
-            width: 100%;
-            padding: 10px;
-            margin-bottom: 15px;
-            border: 1px solid #ced4da;
-            border-radius: 4px;
-            box-sizing: border-box;
-        }
-
-        button {
-            background-color: #F2C6D2 ;
-            color: black;
-            padding: 10px 15px;
-            border: none;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 16px;
-            width: 100%;
-        }
-
-        button:hover {
-            background-color: #FAE7ED ;
-        }
-
-        textarea {
-            resize: vertical;
-            height: 100px;
-        }
-
-        .pet-list {
-            border: 1px solid #ced4da;
-            border-radius: 4px;
-            max-height: 150px;
-            overflow-y: auto;
-            margin-top: 10px;
-            background-color: white;
-        }
-
-        .pet-item {
-            padding: 10px;
-            cursor: pointer;
-        }
-
-        .pet-item:hover {
-            background-color: #f1f1f1;
-        }
-
-        /* 예약 내역 테이블 스타일 */
-        .schedule-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 40px;
-        }
-
-        .schedule-table th, .schedule-table td {
-            border: 1px solid #ced4da;
-            padding: 10px;
-            text-align: left;
-        }
-
-        .schedule-table th {
-            background-color: #f8f9fa;
-        }
-
-        @media (max-width: 768px) {
-            .form-section {
-                flex: 1 1 100%; /* 모바일에서는 전체 너비 사용 */
-            }
-        }
-    </style>
-</head>
-<body>
-<div class="container">
-
-    <div class="form-section">
-        <h1>애완동물 선택</h1>
-        <label for="petSearch">애완동물 검색:</label>
-        <input type="text" id="petSearch" name="search" placeholder="이름 혹은 번호 입력">
-        <div class="pet-list" id="petList"></div>
+<main class="container">
+    <div class="page-header">
+        <div>
+            <h1>예약하기</h1>
+            <div class="sub">반려동물을 고르고 날짜·시간을 선택하세요.</div>
+        </div>
     </div>
 
-    <div class="form-section">
-        <h2>최근 예약 내역</h2>
-        <table class="schedule-table" id="scheduleTable">
-            <thead>
-            <tr>
-                <th>날짜</th>
-                <th>미용 스타일</th>
-                <th>가격</th>
-                <th>적용</th>
-            </tr>
-            </thead>
-            <tbody id="scheduleBody"></tbody>
-        </table>
+    <div class="split">
+        <!-- 1. 반려동물 선택 -->
+        <div class="stack">
+            <section class="card">
+                <div class="card-header"><h2>1. 반려동물 선택</h2></div>
+                <div class="card-body">
+                    <div id="selectedPet" class="selected-pet hidden">
+                        <span style="font-size:22px">🐶</span>
+                        <div style="flex:1;min-width:0">
+                            <div class="nm" id="selectedPetName"></div>
+                            <div style="font-size:13px" id="selectedPetPhone"></div>
+                        </div>
+                        <button type="button" class="btn btn-ghost btn-sm" id="changePet">변경</button>
+                    </div>
+                    <div id="petPicker">
+                        <div class="search" style="max-width:none">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                            <input type="text" id="petSearch" class="input" placeholder="이름 또는 전화번호 (2글자 이상)" autocomplete="off">
+                        </div>
+                        <div class="pick-list" id="petList"></div>
+                        <p class="help muted" style="font-size:13px;margin-top:10px">
+                            처음 오는 아이라면 <a th:href="@{/pets/petadd}" style="color:var(--primary);font-weight:600">신규 등록</a> 후 예약하세요.
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="card hidden" id="historyCard">
+                <div class="card-header"><h2>최근 미용 내역</h2><span class="hint">눌러서 스타일·가격 적용</span></div>
+                <div class="sch-list" id="scheduleBody"></div>
+            </section>
+        </div>
+
+        <!-- 2. 예약 정보 -->
+        <div class="stack">
+            <section class="card">
+                <div class="card-header"><h2>2. 예약 정보</h2></div>
+                <div class="card-body">
+                    <form id="schForm" action="/schedule/schAdd" method="post">
+                        <input type="hidden" id="petId" name="petId" th:value="${param.petId}">
+                        <input type="hidden" id="petName" name="petName" th:value="${param.petName}">
+                        <input type="hidden" id="schTime" name="schTime">
+
+                        <div class="form-grid">
+                            <div class="field full">
+                                <label for="schDate" class="req">날짜</label>
+                                <input type="date" id="schDate" name="schDate" class="input" th:value="${param.schDate}" required>
+                            </div>
+                            <div class="field full">
+                                <label class="req">시간</label>
+                                <div class="slots" id="slots"></div>
+                                <div class="help">점선 표시는 이미 예약이 있는 시간입니다.</div>
+                            </div>
+                            <div class="field">
+                                <label for="groomingStyle" class="req">미용 스타일</label>
+                                <input type="text" id="groomingStyle" name="groomingStyle" class="input" placeholder="예: 전체미용 3mm" required>
+                            </div>
+                            <div class="field">
+                                <label for="groomingPrice" class="req">가격 (원)</label>
+                                <input type="number" id="groomingPrice" name="groomingPrice" class="input" inputmode="numeric" min="0" step="1000" placeholder="0" required>
+                            </div>
+                            <div class="field full">
+                                <label>결제 방법</label>
+                                <div class="chips">
+                                    <label class="chip"><input type="radio" name="paymentMethod" value="카드" checked><span>카드</span></label>
+                                    <label class="chip"><input type="radio" name="paymentMethod" value="현금"><span>현금</span></label>
+                                    <label class="chip"><input type="radio" name="paymentMethod" value="이체"><span>이체</span></label>
+                                </div>
+                            </div>
+                            <div class="field full">
+                                <label for="schNotes">메모</label>
+                                <textarea id="schNotes" name="schNotes" class="textarea" placeholder="특이사항, 요청사항 등"></textarea>
+                            </div>
+                        </div>
+                        <div class="form-actions">
+                            <a th:href="@{/calendar}" class="btn btn-ghost">취소</a>
+                            <button type="submit" class="btn btn-primary btn-lg">예약 저장</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <section class="card">
+                <div class="card-header"><h2 id="dayTitle">이 날 예약 현황</h2><span class="hint" id="dayCount"></span></div>
+                <div class="sch-list" id="dayList"><div class="empty"><p>날짜를 선택하세요.</p></div></div>
+            </section>
+        </div>
     </div>
+</main>
 
-    <div class="form-section">
-        <h1>예약 추가</h1>
-        <form action="/schedule/schAdd" method="post">
-            <label for="petId">펫 ID:</label>
-            <input type="hidden" id="petId" name="petId" required readonly>
-            <input type="text" id="petName" name="petName" required readonly>
+<script th:inline="none">
+(function () {
+    const $ = id => document.getElementById(id);
+    let searchTimer = null, searchSeq = 0, dayTimes = new Set();
 
-            <label for="schDate">날짜:</label>
-            <input type="date" id="schDate" name="schDate" required>
-
-            <div style="display: flex; gap: 10px;">
-                <select id="hourSelect">
-                    <option value="">--시 선택--</option>
-                    <script>
-                        for (let i = 9; i <= 20; i++) {
-                            document.write(`<option value="${i}">${i}시</option>`);
-                        }
-                    </script>
-                </select>
-
-                <select id="minuteSelect">
-                    <option value="00">00분</option>
-                    <option value="30">30분</option>
-                </select>
-            </div>
-
-            <label for="schTime">시간:</label>
-            <input type="text" id="schTime" name="schTime" required readonly />
-
-            <label for="groomingStyle">미용 스타일:</label>
-            <input type="text" id="groomingStyle" name="groomingStyle" required>
-
-            <label for="groomingPrice">가격:</label>
-            <input type="number" id="groomingPrice" name="groomingPrice" required>
-
-            <label for="paymentMethod">결제 방법:</label>
-            <select id="paymentMethod" name="paymentMethod">
-                <option value="카드">카드</option>
-                <option value="현금">현금</option>
-                <option value="이체">이체</option>
-            </select>
-
-            <label for="schNotes">비고:</label>
-            <textarea id="schNotes" name="schNotes"></textarea>
-
-            <button type="submit">저장</button>
-        </form>
-    </div>
-</div>
-
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-<script>
-    $(document).ready(function() {
-
-        $('#hourSelect, #minuteSelect').on('change', function () {
-            const hour = $('#hourSelect').val() || '10';
-            const minute = $('#minuteSelect').val() || '00'; // 기본 00분
-
-            if (hour) {
-                $('#schTime').val(`${hour}:${minute}`);
-            } else {
-                $('#schTime').val('');
+    // ---------- 시간 선택 ----------
+    function renderSlots() {
+        const cur = $('schTime').value;
+        let html = '';
+        for (let h = 9; h <= 20; h++) {
+            for (const m of ['00', '30']) {
+                const v = `${h}:${m}`;
+                const taken = dayTimes.has(App.timeKey(v));
+                html += `<label class="slot${taken ? ' taken' : ''}"><input type="radio" name="slotPick" value="${v}" ${v === cur ? 'checked' : ''}><span>${v}</span></label>`;
             }
-        });
+        }
+        $('slots').innerHTML = html;
+    }
+    $('slots').addEventListener('change', e => { if (e.target.name === 'slotPick') $('schTime').value = e.target.value; });
 
+    // ---------- 그 날 예약 현황 ----------
+    function loadDay() {
+        const ds = $('schDate').value;
+        dayTimes = new Set();
+        if (!ds) { renderSlots(); return; }
+        const d = App.parseYmd(ds);
+        $('dayTitle').textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 예약 현황`;
+        fetch('/check_sch?date=' + ds).then(r => r.json()).then(data => {
+            if ($('schDate').value !== ds) return;
+            data.sort((a, b) => App.timeKey(a.schTime) - App.timeKey(b.schTime));
+            data.forEach(x => dayTimes.add(App.timeKey(x.schTime)));
+            renderSlots();
+            $('dayCount').textContent = data.length + '건';
+            $('dayList').innerHTML = data.length ? data.map(x => `
+                <div class="sch-item" style="cursor:default">
+                    <div class="sch-time">${App.esc(x.schTime || '-')}</div>
+                    <div><div class="sch-name">${App.esc(x.petName)}</div><div class="sch-meta">${App.esc(x.groomingStyle || '')}</div></div>
+                    <div class="sch-side"><span class="sch-price">${App.won(x.groomingPrice)}</span></div>
+                </div>`).join('') : '<div class="empty"><p>아직 예약이 없습니다.</p></div>';
+        }).catch(() => renderSlots());
+    }
+    $('schDate').addEventListener('change', loadDay);
 
-
-
-
-        $('#petSearch').on('input', function() {
-            const searchValue = $(this).val();
-            if (searchValue.length >= 2) {
-                $.ajax({
-                    url: '/pets/petinfo',
-                    method: 'GET',
-                    data: { search: searchValue },
-                    success: function(data) {
-                        console.log(data);
-                        $('#petList').empty();
-
-                        if (Array.isArray(data) && data.length > 0) {
-                            data.forEach(function(pet) {
-                                $('#petList').append(`
-                                    <div class="pet-item" data-id="${pet.petId}">${pet.petName} / ${pet.ownerId}</div>
-                                `);
-                            });
-                        } else {
-                            $('#petList').append('<div>검색 결과가 없습니다.</div>');
-                        }
-                    },
-                    error: function(error) {
-                        console.error('검색 오류:', error);
-                    }
-                });
-            } else {
-                $('#petList').empty(); // 입력이 2글자 미만일 때 결과 삭제
-            }
-        });
-
-        $(document).on('click', '.pet-item', function() {
-            const selectedPetId = $(this).data('id');
-            const selectedPetName = $(this).text().split(' / ')[0];
-            $('#petId').val(selectedPetId);
-            $('#petName').val(selectedPetName);
-            $('#groomingStyle').val('');
-            $('#groomingPrice').val('');
-
-            $.ajax({
-                url: '/schedule/petschinfo',
-                method: 'GET',
-                data: { petId: selectedPetId },
-                success: function(data) {
-                    $('#scheduleBody').empty();
-
-                    if (data.length > 0) {
-                        data.forEach(function(sch) {
-                            $('#scheduleBody').append(`
-                                <tr>
-                                    <td>${sch.schDate}</td>
-                                    <td>${sch.groomingStyle}</td>
-                                    <td>${sch.groomingPrice}</td>
-                                    <td><button class="apply-button" data-grooming-style="${sch.groomingStyle}" data-grooming-price="${sch.groomingPrice}">적용</button></td>
-                                </tr>
-                            `);
-                        });
-                    } else {
-                        $('#scheduleBody').append('<tr><td colspan="4">최근 예약 내역이 없습니다.</td></tr>');
-                    }
-                },
-                error: function(error) {
-                    console.error('예약 내역 조회 오류:', error);
-                }
+    // ---------- 반려동물 검색 ----------
+    $('petSearch').addEventListener('input', function () {
+        const q = this.value.trim();
+        clearTimeout(searchTimer);
+        if (q.length < 2) { $('petList').innerHTML = ''; return; }
+        searchTimer = setTimeout(() => {
+            const seq = ++searchSeq;
+            fetch('/pets/petinfo?search=' + encodeURIComponent(q)).then(r => r.json()).then(data => {
+                if (seq !== searchSeq) return;
+                $('petList').innerHTML = data.length ? data.slice(0, 50).map(p => `
+                    <button type="button" class="pick-item" data-id="${p.petId}" data-name="${App.esc(p.petName)}" data-phone="${App.esc(App.phone(p.ownerId))}">
+                        <span><span class="nm">${App.esc(p.petName)}</span> <span class="muted" style="font-size:13px">${App.esc(p.petBreed || '')}</span></span>
+                        <span class="ph">${App.esc(App.phone(p.ownerId))}</span>
+                    </button>`).join('') : '<div class="empty" style="padding:20px"><p>검색 결과가 없습니다.</p></div>';
             });
-        });
-
-        $(document).on('click', '.apply-button', function() {
-            const groomingStyle = $(this).data('grooming-style');
-            const groomingPrice = $(this).data('grooming-price');
-            $('#groomingStyle').val(groomingStyle);
-            $('#groomingPrice').val(groomingPrice);
-        });
+        }, 200);
     });
+
+    $('petList').addEventListener('click', e => {
+        const b = e.target.closest('.pick-item');
+        if (b) selectPet(b.dataset.id, b.dataset.name, b.dataset.phone);
+    });
+
+    function selectPet(id, name, phone) {
+        $('petId').value = id;
+        $('petName').value = name;
+        $('selectedPetName').textContent = name;
+        $('selectedPetPhone').textContent = phone || '';
+        $('selectedPet').classList.remove('hidden');
+        $('petPicker').classList.add('hidden');
+        loadHistory(id);
+    }
+
+    $('changePet').addEventListener('click', () => {
+        $('petId').value = '';
+        $('petName').value = '';
+        $('selectedPet').classList.add('hidden');
+        $('petPicker').classList.remove('hidden');
+        $('historyCard').classList.add('hidden');
+        $('petSearch').focus();
+    });
+
+    function loadHistory(id) {
+        fetch('/schedule/petschinfo?petId=' + id).then(r => r.json()).then(data => {
+            $('historyCard').classList.remove('hidden');
+            if (data.length && !$('selectedPetPhone').textContent) $('selectedPetPhone').textContent = App.phone(data[0].ownerId);
+            $('scheduleBody').innerHTML = data.length ? data.map(s => `
+                <div class="sch-item apply-item" data-style="${App.esc(s.groomingStyle || '')}" data-price="${s.groomingPrice || 0}" data-pay="${App.esc(s.paymentMethod || '')}">
+                    <div class="sch-time" style="font-size:13.5px">${App.esc(String(s.schDate).slice(2).replace(/-/g, "."))}</div>
+                    <div><div class="sch-name" style="font-size:14.5px">${App.esc(s.groomingStyle || '-')}</div>
+                         ${s.schNotes && s.schNotes !== '.' ? `<div class="sch-note">${App.esc(s.schNotes)}</div>` : ''}</div>
+                    <div class="sch-side"><span class="sch-price">${App.won(s.groomingPrice)}</span><span class="btn btn-soft btn-sm">적용</span></div>
+                </div>`).join('') : '<div class="empty"><p>이전 미용 내역이 없습니다.</p></div>';
+        });
+    }
+
+    $('scheduleBody').addEventListener('click', e => {
+        const it = e.target.closest('.apply-item');
+        if (!it) return;
+        $('groomingStyle').value = it.dataset.style;
+        $('groomingPrice').value = it.dataset.price;
+        const pay = document.querySelector(`input[name=paymentMethod][value="${it.dataset.pay}"]`);
+        if (pay) pay.checked = true;
+        App.toast('이전 스타일과 가격을 적용했습니다.');
+    });
+
+    // ---------- 저장 전 확인 ----------
+    $('schForm').addEventListener('submit', e => {
+        let msg = '';
+        if (!$('petId').value) msg = '반려동물을 먼저 선택해 주세요.';
+        else if (!$('schTime').value) msg = '시간을 선택해 주세요.';
+        if (msg) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            App.toast(msg, 'error');
+        }
+    });
+
+    // ---------- 초기값 (달력/반려동물 화면에서 넘어온 경우) ----------
+    if (!$('schDate').value) $('schDate').value = App.ymd(new Date());
+    renderSlots();
+    loadDay();
+    if ($('petId').value) selectPet($('petId').value, $('petName').value, '');
+})();
 </script>
 </body>
 </html>

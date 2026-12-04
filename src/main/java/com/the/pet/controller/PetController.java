@@ -11,6 +11,7 @@ import com.the.pet.repository.SchRepository;
 import com.the.pet.service.ObjectStorageService;
 import com.the.pet.service.PetService;
 import com.the.pet.service.SchService;
+import com.the.pet.util.ViewFormat;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,15 +25,19 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.nio.file.Paths;
-import java.util.Date;
-import java.util.List;
-import java.util.UUID;
+import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDate;
+import java.util.*;
 
 @Controller
 @Slf4j
 public class PetController {
+    private static final int PAGE_SIZE = 15;
+
     @Autowired
     private PetService petService;
     @Autowired
@@ -47,28 +52,31 @@ public class PetController {
     private NoShowRepository noshowRepository;
     @Autowired
     private OwnerRepository ownerRepository;
+    @Autowired
+    private ViewFormat viewFormat;
 
-
+    private void addPaging(Model model, Page<?> page) {
+        model.addAttribute("currentPage", page.getNumber() + 1);
+        model.addAttribute("totalPages", page.getTotalPages());
+        model.addAttribute("totalElements", page.getTotalElements());
+        model.addAttribute("prevPage", page.hasPrevious() ? page.getNumber() - 1 : null);
+        model.addAttribute("nextPage", page.hasNext() ? page.getNumber() + 1 : null);
+        model.addAttribute("lastPage", Math.max(page.getTotalPages() - 1, 0));
+        int cur = page.getNumber();
+        int from = Math.max(0, cur - 2);
+        int to = Math.min(page.getTotalPages() - 1, from + 4);
+        from = Math.max(0, to - 4);
+        List<Integer> pages = new ArrayList<>();
+        for (int i = from; i <= to; i++) pages.add(i);
+        model.addAttribute("pageNumbers", pages);
+    }
 
     @GetMapping("/pets/petList")
-    public String getAllPets( Model model,@PageableDefault(size = 10) Pageable pageable) {
-        pageable =PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), Sort.by("petId").descending());
-        Page<PetEntity>  pets = petRepository.findAll(pageable);
-        for(PetEntity pet : pets){
-            if(pet.getOwnerId().toString().length()==8){
-                String formattedOwnerId = "010-" + pet.getOwnerId().toString().substring(0, 4) + "-" + pet.getOwnerId().toString().substring(4);
-                pet.setFormattedOwnerId(formattedOwnerId);
-            }
-        }
-
-
+    public String getAllPets(Model model, @PageableDefault(size = PAGE_SIZE) Pageable pageable) {
+        pageable = PageRequest.of(pageable.getPageNumber(), PAGE_SIZE, Sort.by("petId").descending());
+        Page<PetEntity> pets = petRepository.findAll(pageable);
         model.addAttribute("pets", pets);
-        model.addAttribute("currentPage",pets.getNumber()+1);
-        model.addAttribute("totalPages",pets.getTotalPages());
-        model.addAttribute("prevPage", pets.hasPrevious() ? pets.getNumber() - 1 : null);
-        model.addAttribute("nextPage", pets.hasNext() ? pets.getNumber() + 1 : null);
-        model.addAttribute("lastPage",pets.getTotalPages()-1);
-
+        addPaging(model, pets);
         return "pets/petList";
     }
 
@@ -76,209 +84,237 @@ public class PetController {
     public String getPetSearch(
             @RequestParam(value = "search", required = false) String search,
             Model model,
-            @PageableDefault(size = 10) Pageable pageable) {
+            @PageableDefault(size = PAGE_SIZE) Pageable pageable) {
 
-        pageable = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), Sort.by("petId").descending());
+        if (search == null || search.isBlank()) return "redirect:/pets/petList";
+        search = search.trim();
+        // 전화번호를 010-1234-5678 형태로 입력해도 검색되도록
+        String digits = search.replaceAll("[\\s-]", "");
+        boolean isNumeric = digits.matches("\\d{1,18}");
+        if (isNumeric && digits.length() > 3 && digits.startsWith("010")) digits = digits.substring(3);
+
+        pageable = PageRequest.of(pageable.getPageNumber(), PAGE_SIZE, Sort.by("petId").descending());
         Page<PetEntity> pets;
         List<OwnerEntity> owners;
-        boolean isNumeric = search != null && search.matches("\\d+"); // 숫자열 확인
         if (isNumeric) {
             model.addAttribute("searchtype", "전화번호 검색");
-            pets = petRepository.findByOwnerIdLike(search, pageable);
-            owners= ownerRepository.findByOwnerId(search);
+            Long ownerId = Long.parseLong(digits);
+            pets = petRepository.findByOwnerIdLike(ownerId, pageable);
+            owners = ownerRepository.findByOwnerId(ownerId);
         } else {
-            model.addAttribute("searchtype", "애완동물 이름 검색");
-            pets = petRepository.findByPetNameContainingIgnoreCase(search, pageable); // 펫 이름으로 검색
-            owners= ownerRepository.findByPetName(search);
+            model.addAttribute("searchtype", "이름 검색");
+            pets = petRepository.findByPetNameContainingIgnoreCase(search, pageable);
+            owners = ownerRepository.findByPetName(search);
         }
 
-        for(PetEntity pet : pets){
-            if(pet.getOwnerId().toString().length()==8){
-                String formattedOwnerId = "010-" + pet.getOwnerId().toString().substring(0, 4) + "-" + pet.getOwnerId().toString().substring(4);
-                pet.setFormattedOwnerId(formattedOwnerId);
-            }
-        }
         model.addAttribute("pets", pets);
         model.addAttribute("owners", owners);
-        model.addAttribute("currentPage", pets.getNumber() + 1);
-        model.addAttribute("totalPages", pets.getTotalPages());
-        model.addAttribute("prevPage", pets.hasPrevious() ? pets.getNumber() - 1 : null);
-        model.addAttribute("nextPage", pets.hasNext() ? pets.getNumber() + 1 : null);
-        model.addAttribute("lastPage", pets.getTotalPages() - 1);
         model.addAttribute("search", search);
-
+        addPaging(model, pets);
         return "pets/petSearch";
     }
 
     @GetMapping("/pets/petadd")
     public String petadd(Model model) {
-        model.addAttribute("pet", new PetEntity());
-        return "pets/petadd"; // 입력 폼 템플릿
+        PetEntity pet = new PetEntity();
+        pet.setShopId(1L);
+        model.addAttribute("pet", pet);
+        return "pets/petadd";
     }
 
     @PostMapping("/pets/petadd")
-    public String petaddpost(@ModelAttribute PetEntity pet) {
-        petService.savePet(pet);
-        return "redirect:/pets/petList";
+    public String petaddpost(@ModelAttribute PetEntity pet, RedirectAttributes ra) {
+        if (pet.getShopId() == null) pet.setShopId(1L);
+        PetEntity saved = petRepository.save(pet);
+        ra.addFlashAttribute("toast", pet.getPetName() + " 등록 완료!");
+        return "redirect:/pets/petDetail?petId=" + saved.getPetId();
     }
 
-
     @GetMapping("/pets/petDetail")
-    public String petDetail(@RequestParam("petId") Long petId, Model model) {
+    public String petDetail(@RequestParam("petId") Long petId, Model model, RedirectAttributes ra) {
         PetEntity pet = petService.getPetById(petId);
-        if(pet.getOwnerId().toString().length()==8){
-            String formattedOwnerId = "010-" + pet.getOwnerId().toString().substring(0, 4) + "-" + pet.getOwnerId().toString().substring(4);
-            pet.setFormattedOwnerId(formattedOwnerId);
+        if (pet == null) {
+            ra.addFlashAttribute("toast", "반려동물 정보를 찾을 수 없습니다.");
+            return "redirect:/pets/petList";
         }
+        pet.setFormattedOwnerId(ViewFormat.formatPhone(pet.getOwnerId()));
         model.addAttribute("pet", pet);
 
+        // 예약 내역 (최신순)
+        List<SchEntity> schList = new ArrayList<>(schRepository.findByPetIdOrderBySchDateDesc(Math.toIntExact(petId)));
+        schList.sort(SchService.BY_DATE_TIME.reversed());
+        model.addAttribute("petsch", schList);
 
-        List<SchEntity> schList = schRepository.findByPetIdOrderBySchDateDesc(Math.toIntExact(petId));
-        for (SchEntity sch : schList) {
-            String petName=petRepository.findPetNameById(sch.getPetId());
-            String ownerId=petRepository.findOwnerIdById(sch.getPetId());
-            if (ownerId.length() == 8) {
-                ownerId= "010-" + ownerId.substring(0, 4) + "-" + ownerId.substring(4);
+        // 방문 통계
+        LocalDate today = LocalDate.now();
+        SchEntity last = null, next = null;
+        int visits = 0;
+        long spent = 0;
+        for (SchEntity s : schList) {
+            if (s.getSchDate() == null) continue;
+            if (s.getSchDate().isAfter(today)) {
+                next = s;   // 최신순이므로 마지막으로 남는 값이 가장 가까운 다음 예약
+            } else {
+                visits++;
+                spent += s.getGroomingPrice();
+                if (last == null) last = s;
             }
-            sch.setPetName(petName);
-            sch.setOwnerId(ownerId);
         }
+        model.addAttribute("visitCount", visits);
+        model.addAttribute("totalSpent", spent);
+        model.addAttribute("lastVisit", last);
+        model.addAttribute("nextVisit", next);
+        model.addAttribute("daysSinceLast", last == null ? null : java.time.temporal.ChronoUnit.DAYS.between(last.getSchDate(), today));
 
-        ///////////////////////////사진
-        List<String> photoUrls = schService.getPhotoUrlsByPetId(Long.valueOf(petId));
-        if (photoUrls == null || photoUrls.isEmpty()) {
-            photoUrls = List.of("default-pet.jpg");
+        // 사진 (최신 사진이 먼저)
+        List<String> photos = new ArrayList<>();
+        for (SchEntity s : schList) {
+            if (s.getPhotoUrl() != null && !s.getPhotoUrl().isBlank()) photos.add(s.getPhotoUrl());
         }
-        System.out.println("img list :  ------------"+photoUrls);
+        model.addAttribute("photoUrls", photos);
+        List<String> photoFull = new ArrayList<>();
+        for (String p : photos) photoFull.add(viewFormat.photo(p));
+        model.addAttribute("photoFullUrls", photoFull);
+        model.addAttribute("today", today);
 
-        model.addAttribute("petsch",schList);
-        model.addAttribute("photoUrls",photoUrls);
+        // 노쇼 / 당일취소
+        model.addAttribute("noshowcount", noshowRepository.countNoShow(petId));
+        model.addAttribute("cancelcount", noshowRepository.countCancel(petId));
+        model.addAttribute("noshowlist", noshowRepository.findNoShowList(petId));
+        model.addAttribute("cancellist", noshowRepository.findCancelList(petId));
 
-
-        /////////////////////////////노쇼 당일취소
-        model.addAttribute("noshowcount",noshowRepository.countNoShow(petId));
-        model.addAttribute("cancelcount",noshowRepository.countCancel(petId));
-        model.addAttribute("noshowlist",noshowRepository.findNoShowList(petId));
-        model.addAttribute("cancellist",noshowRepository.findCancelList(petId));
-
-        /////////////////////////////추가연락처
-        List<OwnerEntity> owners =ownerRepository.findByPetId(petId);
-        model.addAttribute("owners",owners);
-
-
+        // 추가 연락처
+        model.addAttribute("owners", ownerRepository.findByPetId(petId));
         return "pets/petDetail";
     }
 
     @GetMapping("/slider")
-    public String slider(@RequestParam("petId") Integer petId,Model model){
+    public String slider(@RequestParam("petId") Integer petId, Model model) {
         List<String> photoUrls = schService.getPhotoUrlsByPetId(Long.valueOf(petId));
         if (photoUrls == null || photoUrls.isEmpty()) {
             photoUrls = List.of("default-pet.jpg");
         }
-        System.out.println("img list :  ------------"+photoUrls);
-        model.addAttribute("photoUrls",photoUrls);
+        model.addAttribute("photoUrls", photoUrls);
         return "slider";
     }
 
     @GetMapping("/pets/petUpdate")
-    public String showUpdateForm(@RequestParam("petId") Long petId, Model model) {
+    public String showUpdateForm(@RequestParam("petId") Long petId, Model model, RedirectAttributes ra) {
         PetEntity pet = petService.getPetById(petId);
-        model.addAttribute("pet",pet );
+        if (pet == null) {
+            ra.addFlashAttribute("toast", "반려동물 정보를 찾을 수 없습니다.");
+            return "redirect:/pets/petList";
+        }
+        model.addAttribute("pet", pet);
         return "pets/petUpdate";
     }
 
+    /** 정보 수정: 화면에 있는 항목만 반영 (매장 ID 등 다른 값은 그대로 유지) */
     @PostMapping("/pets/petUpdate")
-    public String updatePet(@ModelAttribute("pet") PetEntity pet) {
+    public String updatePet(@ModelAttribute("pet") PetEntity form, RedirectAttributes ra) {
+        PetEntity pet = form.getPetId() == null ? null : petService.getPetById(form.getPetId());
+        if (pet == null) {
+            ra.addFlashAttribute("toast", "반려동물 정보를 찾을 수 없습니다.");
+            return "redirect:/pets/petList";
+        }
+        pet.setPetName(form.getPetName());
+        pet.setOwnerId(form.getOwnerId());
+        pet.setPetBreed(form.getPetBreed());
+        pet.setPetGender(form.getPetGender());
+        pet.setPetAge(form.getPetAge());
+        pet.setPetWeight(form.getPetWeight());
+        pet.setPetNotes(form.getPetNotes());
+        pet.setIsAltered(form.getIsAltered());
         petRepository.save(pet);
-        return "redirect:/pets/petDetail?petId="+pet.getPetId();
+        ra.addFlashAttribute("toast", "정보를 수정했습니다.");
+        return "redirect:/pets/petDetail?petId=" + pet.getPetId();
     }
 
     @PostMapping("/pets/petDelete")
-    public String deletePet(@ModelAttribute("pet") PetEntity pet) {
+    public String deletePet(@ModelAttribute("pet") PetEntity pet, RedirectAttributes ra) {
         petRepository.deleteById(Math.toIntExact(pet.getPetId()));
-        return "redirect:/calendar";
+        ra.addFlashAttribute("toast", "반려동물 정보를 삭제했습니다.");
+        return "redirect:/pets/petList";
     }
 
     @GetMapping("/pets/petinfo")
     @ResponseBody
-    public List<PetEntity> petinfo(
-            @RequestParam(value = "search", required = false) String search, Model model) {
-
-        List<PetEntity> pets;
-        boolean isNumeric = search != null && search.matches("\\d+");
-        if (isNumeric) {
-            pets = petRepository.findByOwnerIdLike(search);
-        } else {
-            pets = petRepository.findByPetNameContainingIgnoreCase(search);
+    public List<PetEntity> petinfo(@RequestParam(value = "search", required = false) String search) {
+        if (search == null || search.isBlank()) return List.of();
+        search = search.trim();
+        String digits = search.replaceAll("[\\s-]", "");
+        if (digits.matches("\\d{1,18}")) {
+            if (digits.length() > 3 && digits.startsWith("010")) digits = digits.substring(3);
+            return petRepository.findByOwnerIdLike(Long.parseLong(digits));
         }
-
-
-        return pets;
+        return petRepository.findByPetNameContainingIgnoreCase(search);
     }
 
     @PostMapping("/pets/uploadPhoto")
     public String uploadPhoto(@RequestParam("file") MultipartFile file,
                               @RequestParam("schId") Long schId,
                               @RequestParam("petId") Long petId,
-                              Model model) {
+                              RedirectAttributes ra) {
+        Path tmp = null;
         try {
-            String uniqueFileName = UUID.randomUUID().toString() + "_" + file.getOriginalFilename();
-            String filePath = System.getProperty("java.io.tmpdir") + "/"+ file.getOriginalFilename();
-            file.transferTo(Paths.get(filePath));
-            objectStorageService.uploadPhoto(filePath, uniqueFileName);
-
             SchEntity sch = schRepository.findBySchId(schId);
-            if (sch != null) {
-                sch.setPhotoUrl(uniqueFileName);
-                schRepository.save(sch);
-                model.addAttribute("message", "파일 업로드 성공!");
-            } else {
-                model.addAttribute("message", "예약 정보를 찾을 수 없습니다.");
+            if (sch == null) {
+                ra.addFlashAttribute("toast", "예약 정보를 찾을 수 없습니다.");
+                return "redirect:/pets/petDetail?petId=" + petId;
             }
-            model.addAttribute("message", "파일 업로드 성공!");
+            String original = file.getOriginalFilename() == null ? "photo.jpg" : new File(file.getOriginalFilename()).getName();
+            String uniqueFileName = UUID.randomUUID() + "_" + original.replaceAll("[\\s/\\\\]+", "_");
+            // 같은 이름의 파일이 동시에 올라와도 섞이지 않도록 임시 파일 이름을 고유하게
+            tmp = Files.createTempFile("pet-upload-", "-" + uniqueFileName);
+            file.transferTo(tmp);
+            objectStorageService.uploadPhoto(tmp.toString(), uniqueFileName, file.getContentType());
 
-
-
+            sch.setPhotoUrl(uniqueFileName);
+            schRepository.save(sch);
+            ra.addFlashAttribute("toast", "사진을 등록했습니다.");
         } catch (Exception e) {
-            e.printStackTrace();
-            model.addAttribute("message", "파일 업로드 실패: " + e.getMessage());
+            log.error("사진 업로드 실패", e);
+            ra.addFlashAttribute("toast", "사진 업로드 실패: " + e.getMessage());
+            ra.addFlashAttribute("toastType", "error");
+        } finally {
+            if (tmp != null) {
+                try { Files.deleteIfExists(tmp); } catch (Exception ignore) { }
+            }
         }
-        return "redirect:/pets/petDetail?petId="+petId;
+        return "redirect:/pets/petDetail?petId=" + petId;
     }
-
 
     @PostMapping("/noshow/add")
     public String addNoShow(@RequestParam Long petId,
                             @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd") Date noshowCancelDate,
-                            @RequestParam String noshowCancelInfo) {
-        // 새로운 NoShowEntity 생성
+                            @RequestParam String noshowCancelInfo,
+                            RedirectAttributes ra) {
         NoShowEntity noShowEntity = new NoShowEntity();
         noShowEntity.setPetId(petId);
         noShowEntity.setNoshowCancelDate(noshowCancelDate);
         noShowEntity.setNoshowCancelInfo(noshowCancelInfo);
-
-        // 데이터베이스에 엔티티 저장
         noshowRepository.save(noShowEntity);
-
-        // 리다이렉트 처리
+        ra.addFlashAttribute("toast", noshowCancelInfo + " 기록을 추가했습니다.");
         return "redirect:/pets/petDetail?petId=" + petId;
     }
-
 
     @Transactional
     @PostMapping("/noshow/delete")
-    public String deleteNoshow(@RequestParam Long noshowId, @RequestParam Long petId) {
-        System.out.println("noshowId: " + noshowId + "    petId: " + petId);
+    public String deleteNoshow(@RequestParam Long noshowId, @RequestParam Long petId, RedirectAttributes ra) {
         noshowRepository.deleteNoshow(noshowId);
-        System.out.println("Deleted noshowId: " + noshowId + "    petId: " + petId);
+        ra.addFlashAttribute("toast", "기록을 삭제했습니다.");
         return "redirect:/pets/petDetail?petId=" + petId;
     }
+
     @Transactional
     @PostMapping("/pets/ownerAdd")
-    public String ownerAddDB(@ModelAttribute OwnerEntity owner, Model model) {
+    public String ownerAddDB(@ModelAttribute OwnerEntity owner, RedirectAttributes ra) {
+        if (owner.getPetName() == null || owner.getPetName().isBlank()) {
+            PetEntity pet = petService.getPetById(owner.getPetId());
+            if (pet != null) owner.setPetName(pet.getPetName());
+        }
         ownerRepository.save(owner);
-        return "redirect:/pets/petDetail?petId="+owner.getPetId();
+        ra.addFlashAttribute("toast", "연락처를 추가했습니다.");
+        return "redirect:/pets/petDetail?petId=" + owner.getPetId();
     }
-
-
 }

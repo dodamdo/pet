@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ko">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#ffffff">
+    <title th:text="${title} + ' · 나에개, 반하냥'">나에개, 반하냥</title>
+    <link rel="icon" th:href="@{/images/logo.jpg}">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+    <link rel="stylesheet" th:href="@{/css/app.css(v=20261205)}">
+    <script th:src="@{/js/app.js(v=20261205)}"></script>
+</head>
+<body>
+
+<header th:fragment="nav(active)" class="topbar">
+    <div class="topbar-inner">
+        <a th:href="@{/calendar}" class="brand"><img th:src="@{/images/logo.jpg}" alt="나에개, 반하냥"></a>
+        <nav class="nav">
+            <a th:href="@{/calendar}" th:classappend="${active == 'calendar'} ? 'active'">달력</a>
+            <a th:href="@{/schedule/schAdd}" th:classappend="${active == 'schAdd'} ? 'active'">예약하기</a>
+            <a th:href="@{/schedule/schList}" th:classappend="${active == 'schList'} ? 'active'">예약내역</a>
+            <a th:href="@{/pets/petList}" th:classappend="${active == 'pets'} ? 'active'">반려동물</a>
+            <a th:href="@{/pets/petadd}" th:classappend="${active == 'petadd'} ? 'active'">신규등록</a>
+            <a th:href="@{/outcome}" th:classappend="${active == 'outcome'} ? 'active'">매출</a>
+            <a th:href="@{/priceList}" th:classappend="${active == 'price'} ? 'active'">가격표</a>
+        </nav>
+        <form th:action="@{/logout}" method="post" class="logout">
+            <button type="submit" class="btn btn-ghost btn-sm">로그아웃</button>
+        </form>
+    </div>
+</header>
+
+<!-- 월 선택 바 : years, year, month, baseUrl 필요 -->
+<div th:fragment="monthPicker(year, month)" class="card">
+    <div class="month-picker">
+        <select class="select" aria-label="연도"
+                onchange="location.href='/schedule/schMonth?year=' + this.value + '&month=' + (this.dataset.month || 1)"
+                th:attr="data-month=${month}">
+            <option th:each="y : ${years}" th:value="${y}" th:text="${y} + '년'" th:selected="${y == year}"></option>
+        </select>
+        <div class="month-chips">
+            <a th:each="m : ${#numbers.sequence(1, 12)}"
+               th:href="@{/schedule/schMonth(year=${year}, month=${m})}"
+               th:text="${m} + '월'"
+               th:classappend="${month != null and m == month} ? 'active'"></a>
+        </div>
+        <span class="spacer"></span>
+        <a th:href="@{/schedule/schList}" class="btn btn-sm" th:classappend="${month == null} ? 'btn-soft' : 'btn-outline'">전체 보기</a>
+    </div>
+</div>
+
+</body>
+</html>

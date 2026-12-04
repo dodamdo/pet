@@ -46,7 +46,7 @@ public class RestPetController
     }
 
     @GetMapping("/catchphone")
-    public ResponseEntity<List<PetInfoDto>> searchphone(@RequestParam(value = "ownerId", required = false) String ownerId){
+    public ResponseEntity<List<PetInfoDto>> searchphone(@RequestParam(value = "ownerId", required = false) Long ownerId){
         System.out.println("searchphone -----------------------");
         List<PetInfoDto> petDetails = petService.catchphone(ownerId);
         return ResponseEntity.ok(petDetails);
@@ -63,8 +63,9 @@ public class RestPetController
         List<OwnerEntity> owners;
         boolean isNumeric = search != null && search.matches("\\d+"); // 숫자열 확인
         if (isNumeric) {
-            pets = petRepository.findByOwnerIdLike(search);
-            owners = ownerRepository.findByOwnerId(search);
+            Long ownerId = Long.parseLong(search);
+            pets = petRepository.findByOwnerIdLike(ownerId);
+            owners = ownerRepository.findByOwnerId(ownerId);
         } else {
             pets = petRepository.findByPetNameContainingIgnoreCase(search);
             owners = ownerRepository.findByPetName(search);
@@ -75,6 +76,7 @@ public class RestPetController
                 String formattedOwnerId = "010-" + pet.getOwnerId().toString().substring(0, 4) + "-" + pet.getOwnerId().toString().substring(4);
                 pet.setFormattedOwnerId(formattedOwnerId);
             }
+            pet.setLastPhoto(schRepository.findLatestPhotoByPetId(pet.getPetId()));
         }
 
         PetOwnerDTO petOwnerDTO = new PetOwnerDTO(pets, owners);

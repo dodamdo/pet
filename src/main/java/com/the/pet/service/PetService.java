@@ -64,7 +64,7 @@ public class PetService {
     }
 
 
-    public List<PetInfoDto> catchphone(String ownerId) {
+    public List<PetInfoDto> catchphone(Long ownerId) {
         List<PetEntity> pets = petRepository.findByOwnerId(ownerId);  // 모든 펫 정보 가져오기
         List<PetInfoDto> catchphone = new ArrayList<>();
 

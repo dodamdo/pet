@@ -1,201 +1,134 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" lang="en">
-<head>
-    <title>Owner List</title>
-    <link rel="stylesheet" th:href="@{/css/style.css}" />
-    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
-    <style>
-        <style>
-            body {
-                font-family: 'Noto Sans KR', sans-serif;
-                background-color: #f4f4f4;
-                margin: 0;
-                padding: 0;
-            }
+<html xmlns:th="http://www.thymeleaf.org" lang="ko">
+<head th:replace="~{common/layout :: head('매출')}"></head>
+<body th:data-toast="${toast}" th:data-toast-type="${toastType}">
+<header th:replace="~{common/layout :: nav('outcome')}"></header>
 
-            .main {
-                max-width: 800px;
-                margin: 50px auto;
-                background-color: #ffffff;
-                padding: 30px;
-                border-radius: 10px;
-                box-shadow: 0 0 15px rgba(0, 0, 0, 0.1);
-            }
-
-            table {
-                width: 100%;
-                border-collapse: collapse;
-                margin-bottom: 20px;
-            }
-
-            th, td {
-                padding: 12px;
-                text-align: center;
-                border-bottom: 1px solid #ddd;
-            }
-
-            th {
-                background-color: #f2f2f2;
-            }
-
-            tr:nth-child(even) {
-                background-color: #f9f9f9;
-            }
-
-            tr:hover {
-                background-color: #f1f1f1;
-            }
-
-            button {
-                background-color: #F2C6D2;
-                color: black;
-                border: none;
-                padding: 12px 20px;
-                font-size: 16px;
-                cursor: pointer;
-                border-radius: 5px;
-                transition: background-color 0.3s;
-            }
-
-            button:hover {
-                background-color: #FAE7ED;
-            }
-
-            #result {
-                margin-top: 30px;
-            }
-
-            /* 반응형 스타일 */
-            @media screen and (max-width: 768px) {
-                .main {
-                    width: 90%;
-                    margin: 20px auto;
-                    padding: 20px;
-                }
-
-                table {
-                    font-size: 14px;
-                }
-
-                th, td {
-                    padding: 10px;
-                }
-
-                input {
-                    width: 100%;
-                    padding: 10px;
-                    margin: 10px 0;
-                }
-
-                button {
-                    width: 100%;
-                    margin-top: 10px;
-                    font-size: 14px;
-                }
-            }
-
-            @media screen and (max-width: 480px) {
-                table {
-                    display: block;
-                    overflow-x: auto;
-                }
-
-                th, td {
-                    font-size: 12px;
-                    padding: 8px;
-                }
-
-                .main {
-                    padding: 15px;
-                }
-
-                button {
-                    padding: 10px;
-                }
-            }
-    </style>
-
-    </style>
-</head>
-<body>
-<div th:replace="common/header :: header"></div>
-<div class="main">
-    <table>
-        <tr>
-            <th>시작 날짜</th>
-            <td><input type="date" id="startDate" name="startDate" required /></td>
-        </tr>
-        <tr>
-            <th>종료 날짜</th>
-            <td><input type="date" id="endDate" name="endDate" required /></td>
-        </tr>
-        <tr>
-            <td colspan="2" style="text-align: center;">
-                <button type="submit" id="calculateButton">계산</button>
-            </td>
-        </tr>
-    </table>
-
-    <div id="result">
-        <table>
-            <tr>
-                <th>결제 방법</th>
-                <th>금액</th>
-            </tr>
-            <tr>
-                <td>카드</td>
-                <td id="card_total"></td>
-            </tr>
-            <tr>
-                <td>현금</td>
-                <td id="cash_total"></td>
-            </tr>
-            <tr>
-                <td>계좌이체</td>
-                <td id="account_total"></td>
-            </tr>
-
-            <tr>
-                <th>총액</th>
-                <th id="total_amount"></th>
-            </tr>
-            <tr>
-                <th>부가세</th>
-                <th id="tax"></th>
-            </tr>
-        </table>
+<main class="container" style="max-width:960px">
+    <div class="page-header">
+        <div>
+            <h1>매출 조회</h1>
+            <div class="sub">기간을 선택하면 결제 방법별 매출을 계산합니다.</div>
+        </div>
     </div>
-</div>
 
-<script>
-    $(document).ready(function() {
-        $('#calculateButton').on('click', function(event) {
-            event.preventDefault();
-            const startDate = $('#startDate').val();
-            const endDate = $('#endDate').val();
+    <div class="stack">
+        <section class="card">
+            <div class="card-body">
+                <div class="chips" id="presets" style="margin-bottom:16px">
+                    <label class="chip"><input type="radio" name="preset" value="today"><span>오늘</span></label>
+                    <label class="chip"><input type="radio" name="preset" value="week"><span>이번 주</span></label>
+                    <label class="chip"><input type="radio" name="preset" value="month" checked><span>이번 달</span></label>
+                    <label class="chip"><input type="radio" name="preset" value="lastMonth"><span>지난 달</span></label>
+                    <label class="chip"><input type="radio" name="preset" value="year"><span>올해</span></label>
+                    <label class="chip"><input type="radio" name="preset" value="lastYear"><span>작년</span></label>
+                </div>
+                <form id="rangeForm" class="row" style="gap:10px;align-items:flex-end">
+                    <div class="field" style="flex:1;min-width:150px">
+                        <label for="startDate">시작일</label>
+                        <input type="date" id="startDate" class="input" required>
+                    </div>
+                    <div class="field" style="flex:1;min-width:150px">
+                        <label for="endDate">종료일</label>
+                        <input type="date" id="endDate" class="input" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="height:42px">조회</button>
+                </form>
+            </div>
+        </section>
 
-            if (new Date(startDate) > new Date(endDate)) {
-                alert('시작 날짜는 종료 날짜보다 이전이어야 합니다.');
-                return;
+        <div class="stats">
+            <div class="stat highlight">
+                <div class="k">총 매출</div>
+                <div class="v" id="total_amount">-</div>
+                <div class="s" id="range_label"></div>
+            </div>
+            <div class="stat"><div class="k">미용 건수</div><div class="v" id="count">-</div><div class="s" id="avg"></div></div>
+            <div class="stat"><div class="k">부가세</div><div class="v" id="tax">-</div><div class="s">카드 매출의 10%</div></div>
+        </div>
+
+        <section class="card">
+            <div class="card-header"><h2>결제 방법별</h2></div>
+            <div class="card-body">
+                <div class="bars">
+                    <div class="bar-row">
+                        <div class="top"><span><span class="dot" style="background:var(--info)"></span> 카드</span><b id="card_total">-</b></div>
+                        <div class="bar"><i id="card_bar" style="width:0;background:var(--info)"></i></div>
+                    </div>
+                    <div class="bar-row">
+                        <div class="top"><span><span class="dot" style="background:var(--success)"></span> 현금</span><b id="cash_total">-</b></div>
+                        <div class="bar"><i id="cash_bar" style="width:0;background:var(--success)"></i></div>
+                    </div>
+                    <div class="bar-row">
+                        <div class="top"><span><span class="dot" style="background:var(--warn)"></span> 계좌이체</span><b id="account_total">-</b></div>
+                        <div class="bar"><i id="account_bar" style="width:0;background:var(--warn)"></i></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+</main>
+
+<script th:inline="none">
+(function () {
+    const $ = id => document.getElementById(id);
+
+    function range(p) {
+        const t = new Date(); t.setHours(0, 0, 0, 0);
+        const y = t.getFullYear(), m = t.getMonth();
+        switch (p) {
+            case 'today': return [t, t];
+            case 'week': {
+                const s = new Date(t); s.setDate(t.getDate() - ((t.getDay() + 6) % 7)); // 월요일 시작
+                const e = new Date(s); e.setDate(s.getDate() + 6);
+                return [s, e];
             }
+            case 'lastMonth': return [new Date(y, m - 1, 1), new Date(y, m, 0)];
+            case 'year': return [new Date(y, 0, 1), new Date(y, 11, 31)];
+            case 'lastYear': return [new Date(y - 1, 0, 1), new Date(y - 1, 11, 31)];
+            default: return [new Date(y, m, 1), new Date(y, m + 1, 0)];
+        }
+    }
 
-            $.ajax({
-                url: '/calculate',
-                type: 'GET',
-                data: { startDate: startDate, endDate: endDate },
-                success: function(data) {
-                    $('#card_total').text(data.card_total);
-                    $('#cash_total').text(data.cash_total);
-                    $('#account_total').text(data.account_total);
-                    $('#total_amount').text(data.total_amount);
-                    $('#tax').text(data.card_total * 0.1);
-                },
-                error: function() {
-                    alert('금액을 계산하는데 오류가 발생했습니다.');
-                }
-            });
-        });
+    function calc() {
+        const s = $('startDate').value, e = $('endDate').value;
+        if (!s || !e) return;
+        if (s > e) { App.toast('시작일이 종료일보다 늦습니다.', 'error'); return; }
+        fetch(`/calculate?startDate=${s}&endDate=${e}`)
+            .then(r => { if (!r.ok) throw new Error(); return r.json(); })
+            .then(d => {
+                const total = d.total_amount || 0;
+                $('total_amount').textContent = App.won(total);
+                $('range_label').textContent = `${s.replace(/-/g, '.')} ~ ${e.replace(/-/g, '.')}`;
+                $('count').textContent = (d.count || 0).toLocaleString('ko-KR') + '건';
+                $('avg').textContent = d.count ? '건당 평균 ' + App.won(Math.round(total / d.count)) : '';
+                $('tax').textContent = App.won(Math.round((d.card_total || 0) * 0.1));
+                [['card', d.card_total], ['cash', d.cash_total], ['account', d.account_total]].forEach(([k, v]) => {
+                    v = v || 0;
+                    const pct = total ? Math.round(v / total * 100) : 0;
+                    $(k + '_total').textContent = `${App.won(v)} · ${pct}%`;
+                    $(k + '_bar').style.width = pct + '%';
+                });
+            })
+            .catch(() => App.toast('매출을 계산하지 못했습니다.', 'error'));
+    }
+
+    function applyPreset(p) {
+        const [s, e] = range(p);
+        $('startDate').value = App.ymd(s);
+        $('endDate').value = App.ymd(e);
+        calc();
+    }
+
+    $('presets').addEventListener('change', e => applyPreset(e.target.value));
+    $('rangeForm').addEventListener('submit', e => {
+        e.preventDefault();
+        document.querySelectorAll('input[name=preset]').forEach(r => r.checked = false);
+        calc();
     });
+    $('rangeForm').dataset.allowResubmit = '1';
+    applyPreset('month');
+})();
 </script>
 </body>
 </html>

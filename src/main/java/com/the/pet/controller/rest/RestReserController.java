@@ -82,7 +82,7 @@ public class RestReserController {
         List<PetEntity> pets;
 
         if (search != null && search.matches("\\d+")) {
-            pets = petRepository.findByOwnerIdLike(search);
+            pets = petRepository.findByOwnerIdLike(Long.parseLong(search));
         } else {
             pets = petRepository.findByPetNameContainingIgnoreCase(search);
         }

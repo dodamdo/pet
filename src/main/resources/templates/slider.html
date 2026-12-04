@@ -56,7 +56,7 @@
     <button class="next" onclick="changeSlide(1)">&#10095;</button>
 </div>
 
-<script>
+<script th:inline="none">
     let currentSlide = 0;
 
     function changeSlide(direction) {

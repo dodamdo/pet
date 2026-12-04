@@ -22,6 +22,9 @@ public class SecurityConfig {
 
     private final JwtTokenProvider jwtTokenProvider;
 
+    @org.springframework.beans.factory.annotation.Value("${app.remember-me-key:nae-gae-ban-ha-nyang-remember}")
+    private String rememberMeKey;
+
     public SecurityConfig(JwtTokenProvider jwtTokenProvider) {
         this.jwtTokenProvider = jwtTokenProvider;
     }
@@ -34,6 +37,8 @@ public class SecurityConfig {
                 .csrf().disable()
                 .authorizeHttpRequests(authz -> authz
                         .requestMatchers("/login", "/priceList", "/flutterLogin", "/selectAll","/api/reservations/monthly","/api/reservations/daily","/catchphone").permitAll()
+                        // 로그인 화면 디자인용 정적 파일, 오류 화면
+                        .requestMatchers("/css/**", "/js/**", "/images/**", "/favicon.ico", "/error").permitAll()
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(new JwtRequestFilter(jwtTokenProvider), UsernamePasswordAuthenticationFilter.class)
@@ -42,7 +47,16 @@ public class SecurityConfig {
                         .defaultSuccessUrl("/calendar", true)
                         .permitAll()
                 )
-                .logout(logout -> logout.permitAll());
+                // "로그인 유지" 체크 시 30일 동안 로그인 유지
+                .rememberMe(r -> r
+                        .key(rememberMeKey)
+                        .rememberMeParameter("remember-me")
+                        .tokenValiditySeconds(60 * 60 * 24 * 30)
+                )
+                .logout(logout -> logout
+                        .logoutSuccessUrl("/login?logout")
+                        .deleteCookies("JSESSIONID", "remember-me")
+                        .permitAll());
 
         return http.build();
     }

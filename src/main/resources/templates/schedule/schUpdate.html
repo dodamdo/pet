@@ -1,187 +1,118 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>예약 수정</title>
-    <link rel="stylesheet" th:href="@{/css/style.css}" />
-    <div th:replace="common/header :: header"></div>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background-color: #f8f9fa;
-            margin: 0;
-        }
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{common/layout :: head('예약 수정')}"></head>
+<body th:data-toast="${toast}" th:data-toast-type="${toastType}">
+<header th:replace="~{common/layout :: nav('schList')}"></header>
 
-        .container {
-            max-width: 600px;
-            margin: 0 auto;
-            background: white;
-            padding: 20px;
-            border-radius: 8px;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-        }
-
-        .main {
-            margin-top: 20px;
-        }
-
-        h1 {
-            text-align: center;
-            color: #343a40;
-        }
-
-        label {
-            display: block;
-            margin-bottom: 5px;
-            color: #495057;
-        }
-
-        input[type="text"],
-        input[type="number"],
-        input[type="date"],
-        input[type="time"],
-        select,
-        textarea {
-            width: 100%;
-            padding: 10px;
-            margin-bottom: 15px;
-            border: 1px solid #ced4da;
-            border-radius: 4px;
-            box-sizing: border-box;
-        }
-
-        button {
-            background-color: #F2C6D2;
-            color: black;
-            padding: 10px 15px;
-            border: none;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 16px;
-            width: 100%;
-            margin-bottom: 10px;
-        }
-
-        button:hover {
-            background-color: #FAE7ED;
-        }
-
-        .delete-btn {
-            background-color: #dc3545;
-        }
-
-        .delete-btn:hover {
-            background-color: #c82333;
-        }
-
-        textarea {
-            resize: vertical;
-            height: 100px;
-        }
-    </style>
-</head>
-<body>
-<div class="container">
-    <div class="main">
-        <h1>예약 수정</h1>
-
-        <form th:action="@{/schedule/schUpdate}" method="post" th:object="${schedule}" id="scheduleForm">
-            <input type="hidden" id="schId" name="schId" th:field="*{schId}">
-
-            <label for="petId">펫 ID:</label>
-            <input type="number" id="petId" name="petId" th:field="*{petId}" required readonly><br>
-
-            <label for="schDate">날짜:</label>
-            <input type="date" id="schDate" name="schDate" th:value="${schedule.schDate}" required><br>
-            <div style="display: flex; gap: 10px;">
-                <select id="hourSelect">
-                    <option value="">--시 선택--</option>
-                    <script>
-                        for (let i = 9; i <= 20; i++) {
-                            document.write(`<option value="${i}">${i}시</option>`);
-                        }
-                    </script>
-                </select>
-
-                <select id="minuteSelect">
-                    <option value="00">00분</option>
-                    <option value="30">30분</option>
-                </select>
+<main class="container narrow">
+    <a th:href="@{/calendar(schDate=${schedule.schDate})}" class="back-link">← 달력으로</a>
+    <div class="page-header">
+        <div>
+            <h1>예약 수정</h1>
+            <div class="sub">
+                <a th:href="@{/pets/petDetail(petId=${schedule.petId})}" style="color:var(--primary);font-weight:650" th:text="${schedule.petName}"></a>
+                <span th:if="${!#strings.isEmpty(schedule.ownerId)}" th:text="' · ' + ${schedule.ownerId}"></span>
             </div>
-            <label for="schTime">시간:</label>
-            <input type="text" id="schTime" name="schTime" th:field="*{schTime}" required><br>
-
-            <label for="groomingStyle">스타일:</label>
-            <input type="text" id="groomingStyle" name="groomingStyle" th:field="*{groomingStyle}" required><br>
-
-            <label for="groomingPrice">가격:</label>
-            <input type="number" id="groomingPrice" name="groomingPrice" th:field="*{groomingPrice}" required><br>
-
-            <label for="paymentMethod">결제 방법:</label>
-            <select id="paymentMethod" name="paymentMethod" th:field="*{paymentMethod}">
-                <option value="카드">카드</option>
-                <option value="현금">현금</option>
-                <option value="이체">이체</option>
-            </select><br>
-
-            <label for="schNotes">비고:</label>
-            <textarea id="schNotes" name="schNotes" th:field="*{schNotes}"></textarea><br>
-
-            <button type="submit">저장</button>
-            <button type="button" class="delete-btn" onclick="deleteSchedule()">삭제</button>
-        </form>
+        </div>
+        <img th:if="${schedule.photoUrl != null}" th:src="${@fmt.photo(schedule.photoUrl)}" class="thumb" style="width:64px;height:64px" alt="미용 사진" data-open="lightbox">
     </div>
 
-    <script>
-        const existingTime = document.getElementById('schTime').value;
-        let existingHour = "";
-        let existingMinute = "";
-        if (existingTime) {
-            const timeParts = existingTime.split(':');
-            existingHour = timeParts[0];  // 시간 부분
-            existingMinute = timeParts[1];  // 분 부분
+    <section class="card">
+        <div class="card-body">
+            <form th:action="@{/schedule/schUpdate}" method="post" id="scheduleForm">
+                <input type="hidden" name="schId" th:value="${schedule.schId}">
+                <input type="hidden" name="petId" th:value="${schedule.petId}">
+                <input type="hidden" id="schTime" name="schTime" th:value="${schedule.schTime}">
+
+                <div class="form-grid">
+                    <div class="field full">
+                        <label for="schDate" class="req">날짜</label>
+                        <input type="date" id="schDate" name="schDate" class="input" th:value="${schedule.schDate}" required>
+                    </div>
+                    <div class="field full">
+                        <label class="req">시간</label>
+                        <div class="slots" id="slots"></div>
+                        <div class="help">점선 표시는 다른 예약이 있는 시간입니다.</div>
+                    </div>
+                    <div class="field">
+                        <label for="groomingStyle" class="req">미용 스타일</label>
+                        <input type="text" id="groomingStyle" name="groomingStyle" class="input" th:value="${schedule.groomingStyle}" required>
+                    </div>
+                    <div class="field">
+                        <label for="groomingPrice" class="req">가격 (원)</label>
+                        <input type="number" id="groomingPrice" name="groomingPrice" class="input" inputmode="numeric" min="0" th:value="${schedule.groomingPrice}" required>
+                    </div>
+                    <div class="field full">
+                        <label>결제 방법</label>
+                        <div class="chips">
+                            <label class="chip"><input type="radio" name="paymentMethod" value="카드" th:checked="${schedule.paymentMethod == '카드'}"><span>카드</span></label>
+                            <label class="chip"><input type="radio" name="paymentMethod" value="현금" th:checked="${schedule.paymentMethod == '현금'}"><span>현금</span></label>
+                            <label class="chip"><input type="radio" name="paymentMethod" value="이체" th:checked="${schedule.paymentMethod == '이체'}"><span>이체</span></label>
+                        </div>
+                    </div>
+                    <div class="field full">
+                        <label for="schNotes">메모</label>
+                        <textarea id="schNotes" name="schNotes" class="textarea" th:text="${@fmt.text(schedule.schNotes)}"></textarea>
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" form="deleteForm" class="btn btn-danger left">삭제</button>
+                    <a th:href="@{/calendar(schDate=${schedule.schDate})}" class="btn btn-ghost">취소</a>
+                    <button type="submit" class="btn btn-primary btn-lg">저장</button>
+                </div>
+            </form>
+            <form id="deleteForm" th:action="@{/schedule/schDelete}" method="post" data-confirm="이 예약을 삭제할까요? 되돌릴 수 없습니다.">
+                <input type="hidden" name="schId" th:value="${schedule.schId}">
+            </form>
+        </div>
+    </section>
+</main>
+
+<dialog class="lightbox" id="lightbox" th:if="${schedule.photoUrl != null}">
+    <img th:src="${@fmt.photo(schedule.photoUrl)}" alt="미용 사진">
+</dialog>
+
+<input type="hidden" id="selfId" th:value="${schedule.schId}">
+<script th:inline="none">
+(function () {
+    const $ = id => document.getElementById(id);
+    let dayTimes = new Set();
+
+    function renderSlots() {
+        const cur = $('schTime').value;
+        const list = [];
+        for (let h = 9; h <= 20; h++) for (const m of ['00', '30']) list.push(`${h}:${m}`);
+        // 기존 값이 목록에 없는 시간(예: 9:15)이면 추가로 보여줌
+        if (cur && !list.some(v => App.timeKey(v) === App.timeKey(cur))) {
+            list.push(cur);
+            list.sort((a, b) => App.timeKey(a) - App.timeKey(b));
         }
-        const hourSelect = document.getElementById('hourSelect');
-        for (let i = 9; i <= 20; i++) {
-            const option = document.createElement('option');
-            option.value = i;
-            option.textContent = `${i}시`;
-                if (i == existingHour) {
-                option.selected = true;
-            }
-            hourSelect.appendChild(option);
-        }
+        $('slots').innerHTML = list.map(v => {
+            const checked = cur && App.timeKey(v) === App.timeKey(cur);
+            const taken = !checked && dayTimes.has(App.timeKey(v));
+            return `<label class="slot${taken ? ' taken' : ''}"><input type="radio" name="slotPick" value="${App.esc(v)}" ${checked ? 'checked' : ''}><span>${App.esc(v)}</span></label>`;
+        }).join('');
+    }
+    $('slots').addEventListener('change', e => { if (e.target.name === 'slotPick') $('schTime').value = e.target.value; });
 
-        const minuteSelect = document.getElementById('minuteSelect');
-        if (existingMinute) {
-            minuteSelect.value = existingMinute; // 기존 분 값 반영
-        }
+    function loadDay() {
+        const ds = $('schDate').value;
+        dayTimes = new Set();
+        if (!ds) { renderSlots(); return; }
+        fetch('/check_sch?date=' + ds).then(r => r.json()).then(data => {
+            data.filter(x => String(x.schId) !== $('selfId').value).forEach(x => dayTimes.add(App.timeKey(x.schTime)));
+            renderSlots();
+        }).catch(renderSlots);
+    }
+    $('schDate').addEventListener('change', loadDay);
 
+    $('scheduleForm').addEventListener('submit', e => {
+        if (!$('schTime').value) { e.preventDefault(); App.toast('시간을 선택해 주세요.', 'error'); }
+    });
 
-        document.getElementById('hourSelect').addEventListener('change', updateScheduleTime);
-        document.getElementById('minuteSelect').addEventListener('change', updateScheduleTime);
-
-        function updateScheduleTime() {
-            const hour = document.getElementById('hourSelect').value;
-            const minute = document.getElementById('minuteSelect').value || '00'; // 기본 00분
-            if (hour) {
-                document.getElementById('schTime').value = `${hour}:${minute}`;
-            } else {
-                document.getElementById('schTime').value = '';
-            }
-        }
-
-
-        function deleteSchedule() {
-            if (confirm('정말 삭제하시겠습니까?')) {
-                const form = document.getElementById('scheduleForm');
-                form.action = '/schedule/schDelete';
-                form.method = 'post';
-                form.submit();
-            }
-        }
-    </script>
-</div>
+    renderSlots();
+    loadDay();
+})();
+</script>
 </body>
 </html>

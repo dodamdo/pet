@@ -1,178 +1,64 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" th:href="@{/css/style.css}" />
-    <title>펫 리스트</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            margin: 0;
-            background-color: #f9f9f9;
-        }
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{common/layout :: head('반려동물')}"></head>
+<body th:data-toast="${toast}" th:data-toast-type="${toastType}">
+<header th:replace="~{common/layout :: nav('pets')}"></header>
 
-        h1 {
-            color: #333;
-            margin-bottom: 20px;
-        }
-
-        .search-container {
-            display: flex;
-            justify-content: flex-end; /* 오른쪽 정렬 */
-            margin-bottom: 20px;
-        }
-
-        input[type="text"] {
-            padding: 10px;
-            border: 1px solid #ccc;
-            border-radius: 4px;
-            width: 250px;
-            font-size: 16px;
-            margin-right: 10px;
-        }
-
-        button {
-            padding: 10px 15px;
-            border: none;
-            border-radius: 4px;
-            background-color: #F2C6D2 ;
-            color: black;
-            cursor: pointer;
-            font-size: 16px;
-            transition: background-color 0.3s;
-        }
-
-        button:hover {
-            background-color: #FAE7ED  ;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 20px;
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-            background-color: #fff;
-        }
-
-        th, td {
-            border: 1px solid #ccc;
-            padding: 12px; /* 패딩 */
-            text-align: left;
-        }
-
-        th {
-            background-color: #FAE7ED ;
-            color: #333;
-        }
-
-        td {
-            color: #555;
-        }
-
-        .pagination {
-            margin-top: 20px;
-            text-align: center;
-        }
-
-        .pagination a {
-            padding: 10px 15px;
-            margin: 0 5px;
-            border: 1px solid #ccc;
-            border-radius: 4px;
-            text-decoration: none;
-            color: #007bff; /* 링크 색상 */
-            transition: background-color 0.3s;
-        }
-
-        .pagination a:hover {
-            background-color: #007bff;
-            color: white;
-        }
-
-        .pagination span {
-            margin: 0 10px;
-            font-size: 16px;
-        }
-
-        /* 모바일 반응형 설정 */
-        @media (max-width: 600px) {
-            .search-container {
-                flex-direction: column;
-                align-items: flex-end;
-            }
-
-            input[type="text"] {
-                width: 100%;
-                margin-bottom: 10px;
-            }
-
-            button {
-                width: 100%;
-            }
-
-            table {
-                font-size: 14px;
-            }
-
-            th, td {
-                padding: 8px;
-            }
-
-            .pagination a {
-                padding: 8px;
-            }
-        }
-    </style>
-</head>
-<body>
-
-<div th:replace="common/header :: header"></div>
-<div class="main">
-    <h1>반려동물 리스트</h1>
-    <div class="search-container">
-        <form th:action="@{/pets/petSearch}" method="get">
-            <input type="text" name="search" placeholder="번호 /  이름 검색.." required />
-            <button type="submit">검색</button>
-        </form>
-    </div>
-    <table>
-        <thead>
-        <tr>
-            <th>이름</th>
-            <th>연락처</th>
-            <th>품종</th>
-            <th>성별</th>
-            <th>나이</th>
-            <th>몸무게</th>
-            <th>메모</th>
-        </tr>
-        </thead>
-        <tbody>
-        <tr th:each="pet : ${pets}" th:onclick="'location.href=\'/pets/petDetail?petId=' + ${pet.petId} + '\''" style="cursor: pointer;">
-            <td th:text="${pet.petName}"></td>
-            <td th:text="${pet.formattedOwnerId}"></td>
-            <td th:text="${pet.petBreed}"></td>
-            <td th:text="${pet.petGender}"></td>
-            <td th:text="${pet.petAge}"></td>
-            <td th:text="${pet.petWeight}"></td>
-            <td th:text="${pet.petNotes}"></td>
-        </tr>
-        </tbody>
-    </table>
-
-    <div class="pagination" style="text-align: center; margin-top: 20px;">
-        <div th:if="${prevPage >= 0}" style="display: inline;">
-            <a th:href="@{/pets/petList(page=0, size=10)}" style="margin: 0 5px;">≪</a>
-            <a th:href="@{/pets/petList(page=${prevPage}, size=10)}" style="margin: 0 5px;"><</a>
+<main class="container">
+    <div class="page-header">
+        <div>
+            <h1>반려동물</h1>
+            <div class="sub">등록된 아이 <b th:text="${@fmt.num(totalElements)}">0</b>마리 · 최근 등록순</div>
         </div>
-        <span style="margin: 0 10px;">Page <span th:text="${currentPage}"></span> of <span th:text="${totalPages}"></span></span>
-        <div th:if="${nextPage}" style="display: inline;">
-            <a th:href="@{/pets/petList(page=${nextPage}, size=10)}" style="margin: 0 5px;">></a>
-            <a th:href="@{/pets/petList(page=${lastPage}, size=10)}" style="margin: 0 5px;">≫</a>
+        <div class="actions">
+            <form th:action="@{/pets/petSearch}" method="get" class="search" data-allow-resubmit="1">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                <input type="search" name="search" class="input" placeholder="이름 또는 전화번호 검색" required>
+            </form>
+            <a th:href="@{/pets/petadd}" class="btn btn-primary">+ 신규 등록</a>
         </div>
     </div>
-</div>
 
+    <section class="card">
+        <div class="table-wrap">
+            <table class="table cards">
+                <thead>
+                <tr>
+                    <th>이름</th>
+                    <th>연락처</th>
+                    <th>품종</th>
+                    <th>성별</th>
+                    <th>나이</th>
+                    <th>몸무게</th>
+                    <th>메모</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="pet : ${pets}" th:attr="data-href=@{/pets/petDetail(petId=${pet.petId})}">
+                    <td class="strong primary-cell" data-label="이름" th:text="${pet.petName}"></td>
+                    <td class="nowrap tnum hide-empty" data-label="연락처" th:text="${@fmt.phone(pet.ownerId)}"></td>
+                    <td class="hide-empty" data-label="품종" th:text="${pet.petBreed}"></td>
+                    <td class="hide-empty" data-label="성별" th:text="${pet.petGender}"></td>
+                    <td class="hide-empty" data-label="나이" th:text="${pet.petAge}"></td>
+                    <td class="hide-empty" data-label="몸무게" th:text="${pet.petWeight}"></td>
+                    <td class="clip muted hide-empty" data-label="메모" th:text="${@fmt.text(pet.petNotes)}"></td>
+                </tr>
+                </tbody>
+            </table>
+            <div class="empty" th:if="${pets.isEmpty()}"><div class="icon">🐶</div><p>등록된 반려동물이 없습니다.</p></div>
+        </div>
+
+        <nav class="pagination" th:if="${totalPages > 1}">
+            <a th:if="${prevPage != null}" th:href="@{/pets/petList(page=0)}" aria-label="처음">«</a>
+            <a th:if="${prevPage != null}" th:href="@{/pets/petList(page=${prevPage})}" aria-label="이전">‹</a>
+            <th:block th:each="p : ${pageNumbers}">
+                <span th:if="${p + 1 == currentPage}" class="current" th:text="${p + 1}"></span>
+                <a th:unless="${p + 1 == currentPage}" th:href="@{/pets/petList(page=${p})}" th:text="${p + 1}"></a>
+            </th:block>
+            <a th:if="${nextPage != null}" th:href="@{/pets/petList(page=${nextPage})}" aria-label="다음">›</a>
+            <a th:if="${nextPage != null}" th:href="@{/pets/petList(page=${lastPage})}" aria-label="마지막">»</a>
+        </nav>
+    </section>
+</main>
 </body>
 </html>

@@ -27,9 +27,21 @@ public interface SchRepository extends JpaRepository<SchEntity,Integer>{
 
     SchEntity findBySchId(Long schId);
 
+    long countBySchDateBetween(LocalDate startDate, LocalDate endDate);
+
     @Query("SELECT s.photoUrl FROM SchEntity s WHERE s.petId = :petId AND s.photoUrl IS NOT NULL")
     List<String> findPhotoUrlsByPetId(@Param("petId") Long petId);
 
+
+    @Query(value = """
+            SELECT s.photo_url
+            FROM schedule s
+            WHERE s.pet_id = :petId
+              AND s.photo_url IS NOT NULL
+            ORDER BY s.sch_id DESC
+            FETCH FIRST 1 ROWS ONLY
+            """, nativeQuery = true)
+    String findLatestPhotoByPetId(@Param("petId") Long petId);
 
     @Query("SELECT s FROM SchEntity s WHERE s.petId = :petId ORDER BY s.schDate DESC")
     List<SchEntity> findLastGroomingByPetId(@Param("petId") Long petId);

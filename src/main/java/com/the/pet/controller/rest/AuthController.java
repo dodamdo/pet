@@ -37,7 +37,6 @@ public class AuthController {
         String username = request.get("username");
         String password = request.get("password");
         System.out.println("username  ```````11111111111111```"+username);
-        System.out.println("password  ```````11111111111111```"+password);
         System.out.println("들어오긴함  ```````11111111111111```");
 
         if (fixedUsername.equals(username) && authService.matches(password, encodedPassword)) {

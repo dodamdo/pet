@@ -1,103 +1,40 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" lang="en">
-<head>
-    <title>Owner List</title>
-    <link rel="stylesheet" th:href="@{/css/style.css}" />
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background-color: #f4f4f4;
-            margin: 0;
-            padding: 20px;
-        }
+<html xmlns:th="http://www.thymeleaf.org" lang="ko">
+<head th:replace="~{common/layout :: head('연락처 관리')}"></head>
+<body th:data-toast="${toast}" th:data-toast-type="${toastType}">
+<header th:replace="~{common/layout :: nav('pets')}"></header>
 
-        .main {
-            background-color: white;
-            padding: 20px;
-            border-radius: 8px;
-            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
-        }
-
-        h1 {
-            text-align: center;
-            color: #333;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 20px;
-        }
-
-        th, td {
-            padding: 12px;
-            text-align: left;
-            border-bottom: 1px solid #ddd;
-        }
-
-        th {
-            background-color: #f8f8f8;
-        }
-
-        tr:hover {
-            background-color: #f1f1f1;
-        }
-
-        button {
-            background-color: #e74c3c;
-            color: white;
-            border: none;
-            padding: 8px 12px;
-            border-radius: 5px;
-            cursor: pointer;
-            transition: background-color 0.3s ease;
-        }
-
-        button:hover {
-            background-color: #c0392b;
-        }
-
-        .form-container {
-            margin-bottom: 20px;
-            text-align: center;
-        }
-
-        .form-container input {
-            padding: 8px;
-            margin: 5px;
-            border: 1px solid #ddd;
-            border-radius: 5px;
-        }
-    </style>
-</head>
-<body>
-<div th:replace="common/header :: header"></div>
-<div class="extra-owner">
-    <h1>연락처 목록</h1>
-    <div class="form-container">
-        <form action="ownerAdd" method="post">
-            <input type="hidden" name="petId" th:value="${petId}" readonly>
-            <input type="text" name="ownerId" required placeholder="연락처 입력">
-            <button type="submit">추가</button>
-        </form>
+<main class="container narrow">
+    <a th:href="@{/pets/petDetail(petId=${petId})}" class="back-link">← 상세로</a>
+    <div class="page-header">
+        <div>
+            <h1>연락처 관리</h1>
+            <div class="sub" th:if="${pet != null}" th:text="${pet.petName}"></div>
+        </div>
     </div>
 
-    <table>
-        <tr>
-            <th>연락처</th>
-            <th>삭제</th>
-        </tr>
-        <tr th:each="owner : ${owners}">
-            <td th:text="${owner.formattedOwnerId}"></td>
-            <td>
-                <form th:action="@{/deleteOwner}" method="post">
-                    <input type="hidden" name="extraownerId" th:value="${owner.extraownerId}" /> <!-- hidden input -->
-                    <input type="hidden" name="petId" th:value="${owner.petId}" /> <!-- hidden input -->
-                    <button type="submit">삭제</button>
-                </form>
-            </td>
-        </tr>
-    </table>
-</div>
+    <section class="card">
+        <div class="card-body">
+            <ul class="list">
+                <li th:each="owner : ${owners}">
+                    <a class="tnum" th:href="${@fmt.tel(owner.ownerId)}" th:text="${owner.formattedOwnerId}" style="color:var(--info);font-weight:600"></a>
+                    <form th:action="@{/deleteOwner}" method="post" data-confirm="이 연락처를 삭제할까요?">
+                        <input type="hidden" name="extraownerId" th:value="${owner.extraownerId}">
+                        <input type="hidden" name="petId" th:value="${owner.petId}">
+                        <button type="submit" class="btn btn-ghost btn-sm">삭제</button>
+                    </form>
+                </li>
+                <li class="empty-item" th:if="${owners.isEmpty()}">추가 연락처 없음</li>
+            </ul>
+
+            <form th:action="@{/pets/ownerAdd}" method="post" class="input-group" style="margin-top:12px">
+                <input type="hidden" name="petId" th:value="${petId}">
+                <input type="hidden" name="petName" th:value="${pet != null ? pet.petName : ''}">
+                <input type="text" name="ownerId" class="input" data-phone inputmode="tel" required placeholder="010-0000-0000">
+                <button type="submit" class="btn btn-primary">추가</button>
+            </form>
+        </div>
+    </section>
+</main>
 </body>
 </html>

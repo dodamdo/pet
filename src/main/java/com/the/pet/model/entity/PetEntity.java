@@ -44,6 +44,9 @@ public class PetEntity {
     @Column(name = "is_altered")
     private String isAltered;
 
+    @Column(name = "last_photo")
+    private String lastPhoto;
+
 
     public String getPetNotes() {
         return petNotes != null ? petNotes : "없음";

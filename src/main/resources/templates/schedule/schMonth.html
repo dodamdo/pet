@@ -1,195 +1,71 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>예약</title>
-    <link rel="stylesheet" th:href="@{/css/style.css}" />
-    <div th:replace="common/header :: header"></div>
-    <style>
-        .container {
-            display: flex;
-        }
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{common/layout :: head(${year} + '년 ' + ${month} + '월 예약')}"></head>
+<body th:data-toast="${toast}" th:data-toast-type="${toastType}">
+<header th:replace="~{common/layout :: nav('schList')}"></header>
 
-        .sidebar {
-            width: 200px;
-            border: 1px solid #ccc;
-            padding: 10px;
-            box-sizing: border-box;
-        }
-
-        .year {
-            cursor: pointer;
-            padding: 10px;
-            background-color: #f0f0f0;
-            border: 1px solid #ccc;
-            margin-bottom: 5px;
-            transition: background-color 0.3s;
-        }
-
-        .year:hover {
-            background-color: #e0e0e0;
-        }
-
-        .months {
-            display: none;
-            padding-left: 20px;
-            margin-bottom: 10px;
-            border-left: 2px solid #ccc;
-        }
-
-        .month {
-            padding: 5px;
-            cursor: pointer;
-        }
-
-        .month:hover {
-            background-color: #f9f9f9;
-        }
-
-        .main {
-            flex-grow: 1;
-            padding: 10px;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-        }
-
-        th, td {
-            border: 1px solid #ccc;
-            padding: 8px;
-            text-align: left;
-        }
-
-        th {
-            background-color: #f0f0f0;
-        }
-
-        a {
-            text-decoration: none; /
-            color: #007bff;
-        }
-
-        a:hover {
-            text-decoration: underline;
-        }
-    </style>
-</head>
-<body>
-<div class="container">
-    <div class="sidebar">
-        <div class="year" onclick="toggleMonths('year2024')">2024년</div>
-        <div class="months" id="year2024">
-            <div><a th:href="@{schMonth(year=2024, month=1)}">1월</a></div>
-            <div><a th:href="@{schMonth(year=2024, month=2)}">2월</a></div>
-            <div><a th:href="@{schMonth(year=2024, month=3)}">3월</a></div>
-            <div><a th:href="@{schMonth(year=2024, month=4)}">4월</a></div>
-            <div><a th:href="@{schMonth(year=2024, month=5)}">5월</a></div>
-            <div><a th:href="@{schMonth(year=2024, month=6)}">6월</a></div>
-            <div><a th:href="@{schMonth(year=2024, month=7)}">7월</a></div>
-            <div><a th:href="@{schMonth(year=2024, month=8)}">8월</a></div>
-            <div><a th:href="@{schMonth(year=2024, month=9)}">9월</a></div>
-            <div><a th:href="@{schMonth(year=2024, month=10)}">10월</a></div>
-            <div><a th:href="@{schMonth(year=2024, month=11)}">11월</a></div>
-            <div><a th:href="@{schMonth(year=2024, month=12)}">12월</a></div>
+<main class="container">
+    <div class="page-header">
+        <div class="row" style="gap:4px">
+            <a th:href="@{/schedule/schMonth(year=${previousYear}, month=${previousMonth})}" class="btn btn-ghost btn-icon" aria-label="이전 달">◀</a>
+            <h1 th:text="${year} + '년 ' + ${month} + '월'"></h1>
+            <a th:href="@{/schedule/schMonth(year=${nextYear}, month=${nextMonth})}" class="btn btn-ghost btn-icon" aria-label="다음 달">▶</a>
         </div>
-
-        <div class="year" onclick="toggleMonths('year2025')">2025년</div>
-        <div class="months" id="year2025">
-            <div><a th:href="@{schMonth(year=2025, month=1)}">1월</a></div>
-            <div><a th:href="@{schMonth(year=2025, month=2)}">2월</a></div>
-            <div><a th:href="@{schMonth(year=2025, month=3)}">3월</a></div>
-            <div><a th:href="@{schMonth(year=2025, month=4)}">4월</a></div>
-            <div><a th:href="@{schMonth(year=2025, month=5)}">5월</a></div>
-            <div><a th:href="@{schMonth(year=2025, month=6)}">6월</a></div>
-            <div><a th:href="@{schMonth(year=2025, month=7)}">7월</a></div>
-            <div><a th:href="@{schMonth(year=2025, month=8)}">8월</a></div>
-            <div><a th:href="@{schMonth(year=2025, month=9)}">9월</a></div>
-            <div><a th:href="@{schMonth(year=2025, month=10)}">10월</a></div>
-            <div><a th:href="@{schMonth(year=2025, month=11)}">11월</a></div>
-            <div><a th:href="@{schMonth(year=2025, month=12)}">12월</a></div>
+        <div class="actions">
+            <a th:href="@{/calendar(schDate=${year + '-' + #numbers.formatInteger(month, 2) + '-01'})}" class="btn btn-outline">달력에서 보기</a>
         </div>
     </div>
 
-    <div class="main">
-        <h1>
-            <div>
-                <a th:href="@{schMonth(year=${previousYear}, month=${previousMonth})}"> < </a> <!-- 이전 달 링크 -->
-                <span th:text="${year} + '년 ' + ${month} + '월 일정'"></span>
-                <a th:href="@{schMonth(year=${nextYear}, month=${nextMonth})}"> > </a> <!-- 다음 달 링크 -->
+    <div class="stack">
+        <div th:replace="~{common/layout :: monthPicker(${year}, ${month})}"></div>
+
+        <div class="stats">
+            <div class="stat highlight">
+                <div class="k">총 매출</div>
+                <div class="v" th:text="${@fmt.won(total)}"></div>
+                <div class="s" th:text="'예약 ' + ${schList.size()} + '건'"></div>
             </div>
-        </h1>
+            <div class="stat"><div class="k"><span class="dot" style="background:var(--info)"></span>카드</div><div class="v" th:text="${@fmt.won(card_total)}"></div></div>
+            <div class="stat"><div class="k"><span class="dot" style="background:var(--success)"></span>현금</div><div class="v" th:text="${@fmt.won(cash_total)}"></div></div>
+            <div class="stat"><div class="k"><span class="dot" style="background:var(--warn)"></span>계좌이체</div><div class="v" th:text="${@fmt.won(account_total)}"></div></div>
+            <div class="stat"><div class="k">부가세</div><div class="v" th:text="${@fmt.won(card_total / 10)}"></div><div class="s">카드 매출의 10%</div></div>
+        </div>
 
-        <table>
-            <thead>
-            <tr>
-                <th>예약 날짜</th>
-                <th>예약 시간</th>
-                <th>이름</th>
-                <th>주인번호</th>
-                <th>그루밍 스타일</th>
-                <th>결제 방식</th>
-                <th>가격</th>
-                <th>예약 상태</th>
-                <th>메모</th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr th:each="sch : ${schList}" th:onclick="'location.href=\'/schedule/schUpdate?schId=' + ${sch.schId} + '\''" style="cursor: pointer;">
-                <td th:text="${sch.schDate}"></td>
-                <td th:text="${sch.schTime}"></td>
-                <td th:text="${sch.petName}"></td>
-                <td th:text="${sch.ownerId}"></td>
-                <td th:text="${sch.groomingStyle}"></td>
-                <td th:text="${sch.paymentMethod}"></td>
-                <td th:text="${sch.groomingPrice}"></td>
-                <td th:text="${sch.schState}"></td>
-                <td th:text="${sch.schNotes}"></td>
-            </tr>
-            </tbody>
-        </table>
-        <table>
-            <tr>
-                <th>결제방법</th>
-                <th>금액</th>
-            </tr>
-            <tr>
-                <td>카드</td>
-                <td th:text="${card_total}"></td>
-            </tr>
-            <tr>
-                <td>현금</td>
-                <td th:text="${cash_total}"></td>
-            </tr>
-            <tr>
-                <td>계좌이체</td>
-                <td th:text="${account_total}"></td>
-            </tr>
-            <tr>
-                <th>총액</th>
-                <th th:text="${card_total+cash_total+account_total}"></th>
-            </tr>
-            <tr>
-                <th>부가세</th>
-                <th th:text="${card_total*0.1}"></th>
-            </tr>
-
-        </table>
+        <section class="card">
+            <div class="table-wrap">
+                <table class="table cards">
+                    <thead>
+                    <tr>
+                        <th>날짜</th>
+                        <th>시간</th>
+                        <th>이름</th>
+                        <th>연락처</th>
+                        <th>스타일</th>
+                        <th>결제</th>
+                        <th class="num">가격</th>
+                        <th>메모</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="sch : ${schList}" th:attr="data-href=@{/schedule/schUpdate(schId=${sch.schId})}">
+                        <td class="nowrap tnum" data-label="날짜" th:text="${@fmt.day(sch.schDate)}"></td>
+                        <td class="nowrap tnum" data-label="시간" th:text="${sch.schTime}"></td>
+                        <td class="strong primary-cell" data-label="이름">
+                            <span th:text="${sch.petName}"></span>
+                            <span th:if="${@fmt.has(sch.schState)}" class="badge badge-warn" th:text="${sch.schState}"></span>
+                        </td>
+                        <td class="nowrap tnum hide-empty" data-label="연락처" th:text="${sch.ownerId}"></td>
+                        <td data-label="스타일" th:text="${sch.groomingStyle}"></td>
+                        <td data-label="결제"><span th:if="${@fmt.has(sch.paymentMethod)}" class="badge" th:classappend="'pay-' + ${sch.paymentMethod}" th:text="${sch.paymentMethod}"></span></td>
+                        <td class="num" data-label="가격" th:text="${@fmt.won(sch.groomingPrice)}"></td>
+                        <td class="clip muted hide-empty" data-label="메모" th:text="${@fmt.text(sch.schNotes)}"></td>
+                    </tr>
+                    </tbody>
+                </table>
+                <div class="empty" th:if="${schList.isEmpty()}"><div class="icon">🗓️</div><p>이 달에는 예약이 없습니다.</p></div>
+            </div>
+        </section>
     </div>
-</div>
-
-<script>
-    function toggleMonths(yearId) {
-        const monthsDiv = document.getElementById(yearId);
-        if (monthsDiv.style.display === "none" || monthsDiv.style.display === "") {
-            monthsDiv.style.display = "block";
-        } else {
-            monthsDiv.style.display = "none";
-        }
-    }
-</script>
-
+</main>
 </body>
 </html>

@@ -10,7 +10,7 @@ import java.util.List;
 
 public interface OwnerRepository extends JpaRepository<OwnerEntity,Long>{
     @Query("SELECT o FROM OwnerEntity o WHERE CAST(o.ownerId AS string) LIKE %:ownerId%")
-    List<OwnerEntity> findByOwnerId(@Param("ownerId") String ownerId);
+    List<OwnerEntity> findByOwnerId(@Param("ownerId") Long ownerId);
 
     @Query("SELECT o FROM OwnerEntity o WHERE o.petName LIKE %:petName%")
     List<OwnerEntity> findByPetName(@Param("petName") String petName);
