@@ -8,6 +8,10 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.boot.autoconfigure.security.SecurityProperties;
+import org.springframework.security.core.userdetails.User;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
@@ -36,7 +40,7 @@ public class SecurityConfig {
                 .and()
                 .csrf().disable()
                 .authorizeHttpRequests(authz -> authz
-                        .requestMatchers("/login", "/priceList", "/flutterLogin", "/selectAll","/api/reservations/monthly","/api/reservations/daily","/catchphone").permitAll()
+                        .requestMatchers("/login", "/priceList", "/flutterLogin").permitAll()
                         // 로그인 화면 디자인용 정적 파일, 오류 화면
                         .requestMatchers("/css/**", "/js/**", "/images/**", "/favicon.ico", "/error").permitAll()
                         .anyRequest().authenticated()
@@ -78,5 +82,20 @@ public class SecurityConfig {
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
+    }
+
+    @Bean
+    public UserDetailsService userDetailsService(SecurityProperties securityProperties, PasswordEncoder encoder) {
+        var existing = securityProperties.getUser();
+        if ("user2".equals(existing.getName())) {
+            throw new IllegalStateException("The existing web account cannot be named user2");
+        }
+        String primaryPassword = existing.getPassword();
+        if (primaryPassword.startsWith("{bcrypt}")) primaryPassword = primaryPassword.substring(8);
+        else if (primaryPassword.startsWith("{noop}")) primaryPassword = encoder.encode(primaryPassword.substring(6));
+        else if (!primaryPassword.startsWith("$2")) primaryPassword = encoder.encode(primaryPassword);
+        return new InMemoryUserDetailsManager(
+                User.withUsername(existing.getName()).password(primaryPassword).roles("USER").build(),
+                User.withUsername("user2").password(encoder.encode("1111")).roles("USER").build());
     }
 }

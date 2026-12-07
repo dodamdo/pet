@@ -31,7 +31,6 @@ public class RestReserController {
             @RequestParam("year") int year,
             @RequestParam("month") int month) {
 
-        System.out.println("Authorization 헤더: " + authorization);
         if (authorization == null || !authorization.startsWith("Bearer ")) {
             return ResponseEntity.status(401).body("권한이 없습니다.");
         }
@@ -62,7 +61,6 @@ public class RestReserController {
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @RequestParam("date") LocalDate date) {
 
-        System.out.println("Authorization 헤더: " + authorization);
         if (authorization == null || !authorization.startsWith("Bearer ")) {
             return ResponseEntity.status(401).body("권한이 없습니다.");
         }

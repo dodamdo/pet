@@ -8,13 +8,14 @@
     <div class="page-header">
         <div>
             <h1>예약내역</h1>
-            <div class="sub">전체 <b th:text="${@fmt.num(schList.size())}">0</b>건 · 최신순</div>
+            <div class="sub">전체 <b th:text="${@fmt.num(result.totalElements)}">0</b>건 · 최신순</div>
         </div>
         <div class="actions">
-            <div class="search">
+            <form class="search" method="get" th:action="@{/schedule/schList}">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-                <input type="search" id="filter" class="input" placeholder="이름, 번호, 스타일, 날짜로 찾기">
-            </div>
+                <input type="search" name="search" th:value="${search}" class="input" placeholder="이름, 번호, 스타일, 날짜로 찾기" aria-label="예약 검색">
+                <button class="btn btn-outline" type="submit">검색</button>
+            </form>
             <a th:href="@{/schedule/schAdd}" class="btn btn-primary">+ 예약</a>
         </div>
     </div>
@@ -53,33 +54,16 @@
                     </tr>
                     </tbody>
                 </table>
-                <div class="empty hidden" id="noResult"><p>검색 결과가 없습니다.</p></div>
-                <div class="empty" th:if="${schList.isEmpty()}"><div class="icon">🗓️</div><p>예약이 없습니다.</p></div>
+                <div class="empty" th:if="${schList.isEmpty()}"><div class="icon">🗓️</div><p>검색 결과가 없습니다.</p></div>
             </div>
+            <nav class="pagination" th:if="${result.totalPages > 1}" aria-label="예약 목록 페이지">
+                <a th:if="${result.hasPrevious()}" th:href="@{/schedule/schList(page=${result.number - 1},search=${search})}">이전</a>
+                <span th:text="${result.number + 1} + ' / ' + ${result.totalPages}"></span>
+                <a th:if="${result.hasNext()}" th:href="@{/schedule/schList(page=${result.number + 1},search=${search})}">다음</a>
+            </nav>
         </section>
     </div>
 </main>
 
-<script th:inline="none">
-(function () {
-    const rows = Array.from(document.querySelectorAll('#schTable tbody tr'));
-    const texts = rows.map(r => r.textContent.replace(/\s+/g, ' ').toLowerCase() + ' ' + r.textContent.replace(/\D/g, ''));
-    let t;
-    document.getElementById('filter').addEventListener('input', function () {
-        clearTimeout(t);
-        const q = this.value.trim().toLowerCase();
-        t = setTimeout(() => {
-            let shown = 0;
-            const qd = q.replace(/-/g, '');
-            rows.forEach((r, i) => {
-                const ok = !q || texts[i].includes(q) || (qd && texts[i].includes(qd));
-                r.style.display = ok ? '' : 'none';
-                if (ok) shown++;
-            });
-            document.getElementById('noResult').classList.toggle('hidden', shown > 0 || !rows.length);
-        }, 120);
-    });
-})();
-</script>
 </body>
 </html>

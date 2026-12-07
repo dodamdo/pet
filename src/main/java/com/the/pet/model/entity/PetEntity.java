@@ -12,6 +12,12 @@ import lombok.*;
 @Setter
 public class PetEntity {
 
+    @org.hibernate.annotations.TenantId
+    @Column(name = "tenant_id", nullable = false, updatable = false)
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    @Setter(AccessLevel.NONE)
+    private Long tenantId;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "pet_id")

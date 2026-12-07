@@ -5,14 +5,9 @@ import com.the.pet.service.AuthService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.core.userdetails.UserDetailsService;
 
-import java.util.Arrays;
-import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -25,6 +20,9 @@ public class AuthController {
     @Autowired
     private JwtTokenProvider tokenProvider;
 
+    @Autowired
+    private UserDetailsService users;
+
     private String fixedUsername = "user";
     private String encodedPassword = "$2a$10$TOMEogdfqpw1cLJf27AoDOMo0B8i6M.P4wXEhsqjBpd.8S6cEupAm";
 
@@ -36,18 +34,11 @@ public class AuthController {
         }
         String username = request.get("username");
         String password = request.get("password");
-        System.out.println("username  ```````11111111111111```"+username);
-        System.out.println("들어오긴함  ```````11111111111111```");
-
-        if (fixedUsername.equals(username) && authService.matches(password, encodedPassword)) {
-            // Authentication 객체 생성
-            Collection<GrantedAuthority> authorities = Arrays.asList(new SimpleGrantedAuthority("ROLE_USER")); // 필요한 권한 설정
-            Authentication authentication = new UsernamePasswordAuthenticationToken(username, null, authorities);
-
-            // JWT 토큰 생성
-            System.out.println("토큰생성전 : ``````````");
-            String token = tokenProvider.generateToken(String.valueOf(authentication));
-            System.out.println("토큰은 : ``````````"+token);
+        boolean firstAccount = fixedUsername.equals(username) && password != null && authService.matches(password, encodedPassword);
+        boolean secondAccount = "user2".equals(username) && password != null
+                && authService.matches(password, users.loadUserByUsername("user2").getPassword());
+        if (firstAccount || secondAccount) {
+            String token = tokenProvider.generateToken(username);
             Map<String, String> response = new HashMap<>();
             response.put("message", "로그인 성공");
             response.put("token", token);

@@ -1,17 +1,19 @@
 package com.the.pet.security;
 
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.web.filter.OncePerRequestFilter;
-
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.filter.OncePerRequestFilter;
+
 import java.io.IOException;
+import java.util.List;
 
 public class JwtRequestFilter extends OncePerRequestFilter {
-
     private final JwtTokenProvider jwtTokenProvider;
 
     public JwtRequestFilter(JwtTokenProvider jwtTokenProvider) {
@@ -21,28 +23,22 @@ public class JwtRequestFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        final String authorizationHeader = request.getHeader("Authorization");
-
-        String jwt = null;
-        System.out.println("처음받은 값 --  - - "+authorizationHeader);
-        // Authorization 헤더에서 JWT 추출
-        if (authorizationHeader != null && authorizationHeader.startsWith("Bearer ")) {
-            jwt = authorizationHeader.substring(7);
+        String header = request.getHeader("Authorization");
+        if (header != null && header.startsWith("Bearer ")) {
+            String token = header.substring(7);
+            try {
+                if (jwtTokenProvider.validateToken(token)) {
+                    String username = jwtTokenProvider.extractUsername(token);
+                    if (username != null && !username.isBlank()) {
+                        var authentication = new UsernamePasswordAuthenticationToken(
+                                username, null, List.of(new SimpleGrantedAuthority("ROLE_USER")));
+                        SecurityContextHolder.getContext().setAuthentication(authentication);
+                    }
+                }
+            } catch (JwtException | IllegalArgumentException ex) {
+                SecurityContextHolder.clearContext();
+            }
         }
-
-        System.out.println("토큰 값1 --  - - "+jwt);
-        // JWT가 유효한 경우 SecurityContextHolder에 인증 정보를 설정
-        if (jwt != null && jwtTokenProvider.validateToken(jwt)) {
-            // 인증된 토큰을 SecurityContext에 설정
-
-            System.out.println("토큰 값2 --  - - "+jwt);
-            UsernamePasswordAuthenticationToken authenticationToken =
-                    new UsernamePasswordAuthenticationToken(null, null, null);
-            SecurityContextHolder.getContext().setAuthentication(authenticationToken);
-
-            System.out.println("토큰 값3 --  - - "+jwt);
-        }
-
-        chain.doFilter(request, response); // 다음 필터로 요청 전달
+        chain.doFilter(request, response);
     }
 }

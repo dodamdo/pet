@@ -92,14 +92,19 @@
         </div>
 
         <!-- 사진 -->
-        <section class="card" th:if="${!photoUrls.isEmpty()}">
-            <div class="card-header"><h2>미용 사진</h2><span class="hint" th:text="${photoUrls.size()} + '장'"></span></div>
+        <section class="card" id="photos" th:if="${!photoUrls.isEmpty()}">
+            <div class="card-header"><h2>미용 사진</h2><span class="hint" th:text="${photoPage.totalElements} + '장'"></span></div>
             <div class="card-body">
                 <div class="gallery">
                     <button type="button" th:each="url, st : ${photoUrls}" th:attr="data-photo-index=${st.index}">
                         <img th:src="${@fmt.photo(url)}" alt="미용 사진" loading="lazy">
                     </button>
                 </div>
+                <nav class="pagination" th:if="${photoPage.totalPages > 1}" aria-label="미용 사진 페이지">
+                    <a class="btn btn-outline" th:if="${photoPage.hasPrevious()}" th:href="@{/pets/petDetail(petId=${pet.petId},page=${historyPage.number},photoPage=${photoPage.number - 1})} + '#photos'">이전 사진</a>
+                    <span th:text="${photoPage.number + 1} + ' / ' + ${photoPage.totalPages}"></span>
+                    <a class="btn btn-outline" th:if="${photoPage.hasNext()}" th:href="@{/pets/petDetail(petId=${pet.petId},page=${historyPage.number},photoPage=${photoPage.number + 1})} + '#photos'">사진 더보기</a>
+                </nav>
             </div>
         </section>
 
@@ -136,7 +141,7 @@
                         <td class="muted hide-empty" data-label="메모" style="white-space:pre-line;max-width:280px" th:text="${@fmt.text(sch.schNotes)}"></td>
                         <td data-label="사진">
                             <img th:if="${sch.photoUrl != null}" th:src="${@fmt.photo(sch.photoUrl)}" class="thumb" alt="사진" loading="lazy"
-                                 th:attr="data-photo-index=${photoUrls.indexOf(sch.photoUrl)}">
+                                 th:attr="data-photo-url=${@fmt.photo(sch.photoUrl)}">
                             <button th:if="${sch.photoUrl == null}" type="button" class="btn btn-soft btn-sm open-photo" th:attr="data-schid=${sch.schId}">+ 사진</button>
                         </td>
                     </tr>
@@ -148,6 +153,11 @@
                     <p><a th:href="@{/schedule/schAdd(petId=${pet.petId}, petName=${pet.petName})}" class="btn btn-soft btn-sm" style="margin-top:10px">+ 첫 예약 잡기</a></p>
                 </div>
             </div>
+            <nav class="pagination" th:if="${historyPage.totalPages > 1}" aria-label="예약 내역 페이지">
+                <a th:if="${historyPage.hasPrevious()}" th:href="@{/pets/petDetail(petId=${pet.petId},page=${historyPage.number - 1},photoPage=${photoPage.number})} + '#schTable'">이전</a>
+                <span th:text="${historyPage.number + 1} + ' / ' + ${historyPage.totalPages}"></span>
+                <a th:if="${historyPage.hasNext()}" th:href="@{/pets/petDetail(petId=${pet.petId},page=${historyPage.number + 1},photoPage=${photoPage.number})} + '#schTable'">다음</a>
+            </nav>
         </section>
     </div>
 </main>
@@ -298,6 +308,8 @@
         App.open('lightbox');
     }
     document.addEventListener('click', e => {
+        const photo = e.target.closest('[data-photo-url]');
+        if (photo) { e.stopPropagation(); $('lightboxImg').src = photo.dataset.photoUrl; $('lightboxCap').textContent = ''; $('lbPrev').classList.add('hidden'); $('lbNext').classList.add('hidden'); App.open('lightbox'); return; }
         const t = e.target.closest('[data-photo-index]');
         if (t && t.dataset.photoIndex !== '' && +t.dataset.photoIndex >= 0) { e.stopPropagation(); show(+t.dataset.photoIndex); }
     }, true);

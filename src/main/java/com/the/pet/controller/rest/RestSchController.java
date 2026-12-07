@@ -29,7 +29,6 @@ public class RestSchController {
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @RequestParam LocalDate schDate ) {
 
-        System.out.println("Authorization 헤더: " + authorization);
 
         //List<SchEntity> schedules = schRepository.findSchedulesBetween(startDate, nextMonthStart);
         List<SchEntity> schedules =schRepository.findBySchDateOrderBySchTimeAsc(schDate);
@@ -57,7 +56,6 @@ public class RestSchController {
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @RequestParam String schColor,
             @RequestParam Long schId){
-        System.out.println("Authorization 헤더: " + authorization);
         System.out.println("색상변경 " + schColor);
         SchEntity schedule = schRepository.findById(Math.toIntExact(schId)).orElse(null);
         schedule.setSchColor(schColor);

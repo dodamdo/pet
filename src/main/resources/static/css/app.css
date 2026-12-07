@@ -209,6 +209,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .search { position: relative; flex: 1; min-width: 200px; max-width: 420px; }
 .search .input { padding-left: 38px; }
 .search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.search:has(button) { display: flex; gap: 8px; max-width: 500px; }
+.search:has(button) .input { flex: 1; min-width: 0; }
+.search:has(button) svg { top: 21px; }
 
 /* ---------- Table ---------- */
 .table-wrap { overflow-x: auto; }
@@ -470,3 +473,51 @@ dialog.lightbox img { max-width: 94vw; max-height: 86vh; border-radius: 12px; ob
 .check input { width: 17px; height: 17px; accent-color: var(--primary); }
 
 .hidden { display: none !important; }
+
+/* Mobile: keep controls usable and content inside the viewport. */
+@media (max-width: 560px) {
+    .topbar-inner { padding-top: max(8px, env(safe-area-inset-top)); }
+    .nav { overscroll-behavior-x: contain; scroll-snap-type: x proximity; }
+    .nav a { scroll-snap-align: start; min-height: 44px; display: inline-flex; align-items: center; }
+    .container { padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); padding-bottom: max(56px, env(safe-area-inset-bottom)); }
+    .grid, .split, .stack { gap: 14px; min-width: 0; }
+    .card, .card-body, .page-header > div, .profile > div { min-width: 0; }
+    .page-header .actions { width: 100%; }
+    .page-header .actions > * { flex: 1; }
+    .card-header { flex-wrap: wrap; }
+    .btn, .btn-sm, .input, .select { min-height: 44px; }
+    .input, .select, .textarea { font-size: 16px; }
+    input[type="date"], input[type="time"] { max-width: 100%; }
+    .chip span, .slot span, .month-chips a { min-height: 44px; }
+    .form-actions > :not(.left) { flex: 1; }
+    .search { min-width: 0; max-width: none; }
+    .table.cards td { min-width: 0; overflow-wrap: anywhere; }
+    .table.cards td::before { flex-basis: 64px; }
+    .cal-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; padding: 8px 6px 12px; }
+    .cal-day { min-width: 0; min-height: 44px; }
+    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .stat { min-width: 0; padding: 12px; overflow-wrap: anywhere; }
+    .stat .v { font-size: 19px; }
+    .profile { min-width: 0 !important; width: 100%; align-items: flex-start; }
+    .profile h1, .kv .v, .sch-name, .sch-note { overflow-wrap: anywhere; }
+    .kv > div { min-width: 0; padding: 12px; }
+    .month-picker .select { min-height: 44px; }
+    .month-chips { width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .month-chips a { min-width: 0; }
+    #rangeForm > .field { flex-basis: 100% !important; min-width: 0 !important; }
+    #rangeForm > button { width: 100%; }
+    dialog.modal { max-height: calc(100dvh - 24px); }
+    .toast { bottom: max(16px, env(safe-area-inset-bottom)); }
+    .btn { height: auto; white-space: normal; text-align: center; line-height: 1.3; }
+    .btn-icon { flex: 0 0 44px; }
+    .page-header .actions { align-items: stretch; }
+    .page-header .actions .search { flex: 1 1 100%; }
+    .page-header .actions > .btn { flex: 0 0 auto; }
+    .table.cards td { white-space: normal; align-items: flex-start; flex-wrap: wrap; }
+    .table.cards td::before { flex-shrink: 0; }
+    .table.cards td.primary-cell { align-items: center; }
+    .cal-head .title { min-width: 0; font-size: 16px; }
+    .sch-item > div, .pick-item > span { min-width: 0; overflow-wrap: anywhere; }
+    .form-actions > * { min-width: 0; }
+    .pagination a, .pagination span { min-height: 44px; }
+}

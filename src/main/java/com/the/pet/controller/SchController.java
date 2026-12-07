@@ -7,6 +7,9 @@ import com.the.pet.service.SchService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -35,12 +38,16 @@ public class SchController {
     }
 
     @GetMapping("/schedule/schList")
-    public String schlist(Model model) {
-        List<SchEntity> schList = new ArrayList<>(schService.getAllSch());
-        schService.withPetInfo(schList);
-        schList.sort(SchService.BY_DATE_TIME.reversed());   // 최신 예약이 위로
-
-        model.addAttribute("schList", schList);
+    public String schlist(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "") String search, Model model) {
+        search = search.trim();
+        String digits = search.replaceAll("[^0-9]", "");
+        if (digits.length() > 3 && digits.startsWith("010")) digits = digits.substring(3);
+        Page<SchEntity> result = schRepository.searchSchedules(search, digits,
+                PageRequest.of(Math.max(0, page), 20, Sort.by(Sort.Order.desc("schDate"), Sort.Order.desc("schId"))));
+        schService.withPetInfo(result.getContent());
+        model.addAttribute("schList", result.getContent());
+        model.addAttribute("result", result);
+        model.addAttribute("search", search);
         model.addAttribute("years", years());
         model.addAttribute("year", LocalDate.now().getYear());
         model.addAttribute("month", null);
@@ -198,7 +205,7 @@ public class SchController {
     @ResponseBody
     public List<SchEntity> petschinfo(@RequestParam(value = "petId", required = false) Integer petId) {
         if (petId == null) return List.of();
-        List<SchEntity> schList = schRepository.findByPetIdOrderBySchDateDesc(petId);
+        List<SchEntity> schList = schRepository.findTop3ByPetIdOrderBySchDateDescSchIdDesc(petId.longValue());
         // 예전 코드는 가장 오래된 3건을 가져오고 있었음 → 최근 3건으로 수정
         if (schList.size() > 3) {
             schList = new ArrayList<>(schList.subList(0, 3));

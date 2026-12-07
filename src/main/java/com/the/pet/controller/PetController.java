@@ -131,7 +131,8 @@ public class PetController {
     }
 
     @GetMapping("/pets/petDetail")
-    public String petDetail(@RequestParam("petId") Long petId, Model model, RedirectAttributes ra) {
+    public String petDetail(@RequestParam("petId") Long petId, @RequestParam(defaultValue = "0") int page,
+                            @RequestParam(defaultValue = "0") int photoPage, Model model, RedirectAttributes ra) {
         PetEntity pet = petService.getPetById(petId);
         if (pet == null) {
             ra.addFlashAttribute("toast", "반려동물 정보를 찾을 수 없습니다.");
@@ -140,37 +141,23 @@ public class PetController {
         pet.setFormattedOwnerId(ViewFormat.formatPhone(pet.getOwnerId()));
         model.addAttribute("pet", pet);
 
-        // 예약 내역 (최신순)
-        List<SchEntity> schList = new ArrayList<>(schRepository.findByPetIdOrderBySchDateDesc(Math.toIntExact(petId)));
-        schList.sort(SchService.BY_DATE_TIME.reversed());
-        model.addAttribute("petsch", schList);
-
-        // 방문 통계
+        Sort order = Sort.by(Sort.Order.desc("schDate"), Sort.Order.desc("schId"));
+        Page<SchEntity> history = schRepository.findByPetId(petId, PageRequest.of(Math.max(0, page), 15, order));
+        Page<SchEntity> photoResult = schRepository.findByPetIdAndPhotoUrlIsNotNullAndPhotoUrlNot(petId, "", PageRequest.of(Math.max(0, photoPage), 8, order));
+        model.addAttribute("petsch", history.getContent());
+        model.addAttribute("historyPage", history);
+        model.addAttribute("photoPage", photoResult);
         LocalDate today = LocalDate.now();
-        SchEntity last = null, next = null;
-        int visits = 0;
-        long spent = 0;
-        for (SchEntity s : schList) {
-            if (s.getSchDate() == null) continue;
-            if (s.getSchDate().isAfter(today)) {
-                next = s;   // 최신순이므로 마지막으로 남는 값이 가장 가까운 다음 예약
-            } else {
-                visits++;
-                spent += s.getGroomingPrice();
-                if (last == null) last = s;
-            }
-        }
-        model.addAttribute("visitCount", visits);
-        model.addAttribute("totalSpent", spent);
+        SchEntity last = schRepository.findFirstByPetIdAndSchDateLessThanEqualOrderBySchDateDescSchIdDesc(petId, today);
+        SchEntity next = schRepository.findFirstByPetIdAndSchDateGreaterThanOrderBySchDateAscSchIdAsc(petId, today);
+        model.addAttribute("visitCount", schRepository.countByPetIdAndSchDateLessThanEqual(petId, today));
+        model.addAttribute("totalSpent", schRepository.totalSpent(petId, today));
         model.addAttribute("lastVisit", last);
         model.addAttribute("nextVisit", next);
         model.addAttribute("daysSinceLast", last == null ? null : java.time.temporal.ChronoUnit.DAYS.between(last.getSchDate(), today));
 
         // 사진 (최신 사진이 먼저)
-        List<String> photos = new ArrayList<>();
-        for (SchEntity s : schList) {
-            if (s.getPhotoUrl() != null && !s.getPhotoUrl().isBlank()) photos.add(s.getPhotoUrl());
-        }
+        List<String> photos = photoResult.getContent().stream().map(SchEntity::getPhotoUrl).toList();
         model.addAttribute("photoUrls", photos);
         List<String> photoFull = new ArrayList<>();
         for (String p : photos) photoFull.add(viewFormat.photo(p));

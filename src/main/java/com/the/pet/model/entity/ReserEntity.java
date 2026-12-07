@@ -13,6 +13,11 @@ import java.time.LocalDate;
 @Getter
 @Setter
 public class ReserEntity {
+    @org.hibernate.annotations.TenantId
+    @Column(name = "tenant_id", nullable = false, updatable = false)
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    @Setter(AccessLevel.NONE)
+    private Long tenantId;
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "reser_id")
